@@ -4,39 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bamboo Coffee &amp; Cocktails 菜單</title>
-<meta name="description" content="Bamboo Coffee & Cocktails，新竹。Coffee / Cocktail / Warmth / Bamboo">
+<meta name="description" content="Bamboo Coffee & Cocktails，新竹。白天咖啡，夜晚調酒。">
 <meta property="og:title" content="Bamboo Coffee & Cocktails">
 <meta property="og:description" content="Coffee / Cocktail / Warmth / Bamboo">
 <link rel="icon" href="assets/images/bamboo/logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&amp;family=Noto+Serif+TC:wght@400;600&amp;display=swap">
 <link rel="stylesheet" href="assets/css/bamboo.css">
+<script>document.documentElement.className="js"</script>
 </head>
-<body data-l="zh">
+<body data-l="zh" data-t="day">
 <nav>
  <a class="brand" href="#home"><img src="assets/images/bamboo/logo.png" alt="">Bamboo</a>
  <span id="navlinks"></span>
+ <button id="theme" type="button" aria-label="切換白天／夜晚 Switch day / night">
+  <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" fill="none"/></svg>
+  <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+ </button>
  <button id="lang" type="button" aria-label="切換語言 / Switch language">EN / 中</button>
 </nav>
 
 <header class="hero" id="home">
+ <div class="layer day"></div><div class="layer night"></div>
+ <div class="stars" id="stars" aria-hidden="true"></div>
+ <div class="sky" aria-hidden="true">
+  <div class="arm" id="sunArm"><i class="orb sun"></i></div>
+  <div class="arm" id="moonArm"><i class="orb moon"></i></div>
+ </div>
+ <img class="bam l" src="assets/images/bamboo/bamboo.gif" alt="" aria-hidden="true">
+ <img class="bam r" src="assets/images/bamboo/bamboo.gif" alt="" aria-hidden="true">
  <div class="hero-in">
   <img class="hero-logo" src="assets/images/bamboo/logo.png" alt="Bamboo Coffee &amp; Cocktails · Hsinchu · Estd. 2026">
   <p class="kicker">Coffee / Cocktail / Warmth / Bamboo</p>
   <h1>Bamboo</h1>
   <p class="tag zh">把一杯好飲品留給更有深度的你。</p>
   <p class="tag en">Good drinks for a deeper you.</p>
-  <p class="hours"><span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span><span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span></p>
+  <div class="modes" role="group" aria-label="白天／夜晚菜單 Day / night menu">
+   <button class="mode" data-t="day" type="button"><span class="zh">白天・咖啡 12:00–19:00</span><span class="en">Day · Coffee 12–19</span></button>
+   <button class="mode" data-t="night" type="button"><span class="zh">夜晚・調酒 20:00–02:00</span><span class="en">Night · Cocktails 20–02</span></button>
+  </div>
+  <p class="hours"><span class="zh">週一公休</span><span class="en">Closed Mondays</span></p>
   <a class="cta" href="#reserve"><span class="zh">我要訂位</span><span class="en">Book a table</span></a>
  </div>
 </header>
 
 <main id="menu"></main>
 
-<section class="sec" id="reserve">
+<section class="sec rv" id="reserve">
  <h2><span class="zh">訂位</span><span class="en">Reservations</span></h2>
  <p class="sub"><span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span><span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span></p>
  <p id="soon" hidden><span class="zh">線上訂位即將開放，目前請透過電話或社群私訊預約。</span><span class="en">Online booking is coming soon. For now, please reserve by phone or social media message.</span></p>
- <a class="cta dark" id="book" href="#reserve"><span class="zh">前往訂位</span><span class="en">Go to booking</span></a>
+ <a class="cta solid" id="book" href="#reserve"><span class="zh">前往訂位</span><span class="en">Go to booking</span></a>
 </section>
 
 <footer>

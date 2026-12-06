@@ -1,51 +1,89 @@
-/* Bamboo 網站樣式（獨立，不需要任何模板）。顏色集中在 :root */
-:root{color-scheme:light;--bg:#ece3d3;--ink:#2b2420;--mute:#6f6256;--bronze:#8c5a3a;--line:#c9b9a2;--card:#f3ecdf}
+/* Bamboo 網站樣式（獨立，不需要任何模板）。白天／夜晚的顏色在最上面兩組變數 */
+body{--bg:#ece3d3;--ink:#2b2420;--mute:#6f6256;--bronze:#8c5a3a;--line:#c9b9a2;--card:#f3ecdf;--R:min(34vw,280px)}
+body[data-t="night"]{--bg:#12171a;--ink:#eadfcd;--mute:#a89d8c;--bronze:#d6a074;--line:#2f393e;--card:#1b2226}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:68px}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Noto Serif TC","Cormorant Garamond",Georgia,serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Noto Serif TC","Cormorant Garamond",Georgia,serif;transition:background-color .9s ease,color .9s ease}
 body[data-l="zh"] .en,body[data-l="en"] .zh{display:none}
 img{max-width:100%}
-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+/* 紙張顆粒質感 */
+body::before{content:"";position:fixed;inset:0;z-index:100;pointer-events:none;opacity:.07;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:4px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));
+ background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);overflow-x:auto;transition:border-color .9s}
 nav .brand{display:flex;align-items:center;gap:10px;margin-right:auto;padding-right:14px;color:var(--bronze);font:700 22px "Cormorant Garamond",serif;text-decoration:none}
 nav .brand img{width:34px;height:34px;object-fit:contain}
 nav #navlinks{display:contents}
-nav a{color:var(--ink);text-decoration:none;padding:6px 10px;white-space:nowrap;font-size:14px}
-nav a:hover,nav a:focus-visible{color:var(--bronze);text-decoration:underline;outline:none}
-nav button{font:inherit;font-size:13px;background:none;color:var(--ink);border:1px solid var(--line);padding:4px 10px;cursor:pointer}
-nav button:focus-visible,.cta:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+nav a{color:var(--ink);text-decoration:none;padding:6px 10px;white-space:nowrap;font-size:14px;transition:color .2s}
+nav a:hover,nav a:focus-visible{color:var(--bronze);outline:none}
+nav button{display:inline-flex;align-items:center;font:inherit;font-size:13px;background:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;margin-left:4px;cursor:pointer;transition:border-color .2s,color .2s}
+nav button:hover{border-color:var(--bronze);color:var(--bronze)}
+nav button:focus-visible,.cta:focus-visible,.mode:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+#theme .i-moon,body[data-t="night"] #theme .i-sun{display:none}
+body[data-t="night"] #theme .i-moon{display:block}
 
-/* 首頁：深色漸層壓在竹林照片上，白字才看得清楚 */
-.hero{position:relative;min-height:88vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 6vw;color:#fff;
- background:linear-gradient(rgba(20,14,8,.5),rgba(20,14,8,.68)),url(../images/bamboo/hero.jpg) center/cover no-repeat}
-.hero-in{max-width:720px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
-.hero-logo{width:clamp(150px,26vw,240px);height:auto;margin:0 auto 18px;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
-.kicker{margin:0 0 4px;font-size:clamp(14px,2.2vw,19px);letter-spacing:.22em;text-transform:uppercase}
-.hero h1{margin:0;font:700 clamp(64px,15vw,150px)/1 "Cormorant Garamond",serif;letter-spacing:-.01em}
-.tag{margin:14px 0 6px;font-size:clamp(18px,2.6vw,26px)}
-.hours{margin:6px 0 0;font-size:15px;opacity:.95}
-.cta{display:inline-block;margin-top:26px;padding:12px 30px;border:1px solid #fff;color:#fff;text-decoration:none;font-size:16px;text-shadow:none;transition:background .2s,color .2s}
-.cta:hover{background:#fff;color:var(--ink)}
-.cta.dark{border-color:var(--bronze);color:var(--bronze)}
-.cta.dark:hover{background:var(--bronze);color:#fff}
+/* 首頁：天空、東昇西落的日月、搖盪的竹子 */
+.hero{position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;text-align:center;padding:calc(var(--R) + 150px) 6vw 80px}
+.layer{position:absolute;inset:0;transition:opacity 1.6s ease}
+.layer.day{background:linear-gradient(#f6e9cb 0%,#f0e0c1 42%,#ece3d3 100%)}
+.layer.night{opacity:0;background:linear-gradient(#05080b 0%,#0d1419 48%,#12171a 100%)}
+body[data-t="night"] .layer.night{opacity:1}
+.stars{position:absolute;inset:0 0 35% 0;opacity:0;transition:opacity 1.8s ease}
+body[data-t="night"] .stars{opacity:1}
+.stars i{position:absolute;border-radius:50%;background:#fff;animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+.sky{position:absolute;left:0;right:0;top:70px;height:calc(var(--R) + 60px);overflow:hidden;
+ -webkit-mask-image:linear-gradient(#000 60%,transparent 98%);mask-image:linear-gradient(#000 60%,transparent 98%)}
+.arm{position:absolute;left:50%;bottom:0;width:0;height:0;transform:rotate(var(--a,112deg));transition:transform 2.6s cubic-bezier(.45,.05,.3,1)}
+.orb{position:absolute;display:block;left:calc(var(--s) / -2);top:calc(var(--R) * -1 - var(--s) / 2);width:var(--s);height:var(--s);border-radius:50%}
+.sun{--s:76px;background:radial-gradient(circle at 40% 36%,#fff6cf,#ffc95a 55%,#f4973a);box-shadow:0 0 36px 14px rgba(255,190,80,.55),0 0 110px 46px rgba(255,170,60,.25)}
+.moon{--s:62px;background:radial-gradient(circle at 62% 64%,rgba(150,140,115,.4) 0 6px,transparent 7px),radial-gradient(circle at 33% 42%,rgba(150,140,115,.32) 0 4px,transparent 5px),radial-gradient(circle at 36% 32%,#fffef4,#efe6cc 62%,#cdc4ac);box-shadow:0 0 28px 8px rgba(235,230,200,.35),0 0 90px 28px rgba(190,210,230,.16)}
+.bam{position:absolute;bottom:-14px;width:clamp(150px,27vw,350px);height:auto;pointer-events:none;transition:filter 1.6s ease}
+.bam.l{left:-2vw}.bam.r{right:-2vw;transform:scaleX(-1)}
+body[data-t="night"] .bam{filter:brightness(2.2) saturate(.85) drop-shadow(0 0 12px rgba(130,210,200,.28))}
+.hero-in{position:relative;max-width:720px;color:var(--ink);transition:color .9s}
+.hero-logo{display:block;width:clamp(130px,22vw,200px);height:auto;margin:0 auto 14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
+.kicker{margin:0 0 2px;font-size:clamp(13px,2vw,17px);letter-spacing:.24em;text-transform:uppercase;color:var(--bronze)}
+.hero h1{margin:0;font:700 clamp(64px,14vw,140px)/1 "Cormorant Garamond",serif;letter-spacing:-.01em}
+.tag{margin:12px 0 6px;font-size:clamp(17px,2.4vw,24px)}
+.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.mode{font:inherit;font-size:14px;padding:9px 20px;border:1px solid var(--bronze);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;transition:background .3s,color .3s}
+.mode:hover{background:color-mix(in srgb,var(--bronze) 18%,transparent)}
+.mode[aria-pressed="true"]{background:var(--bronze);color:#fff}
+.hours{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.cta{display:inline-block;margin-top:20px;padding:12px 32px;border:1px solid var(--bronze);border-radius:999px;color:var(--bronze);text-decoration:none;font-size:16px;transition:background .25s,color .25s}
+.cta:hover,.cta.solid{background:var(--bronze);color:#fff}
+.cta.solid:hover{filter:brightness(1.08)}
 
-.sec{max-width:1040px;margin:0 auto;padding:72px 6vw;border-top:1px solid var(--line)}
-h2{margin:0 0 4px;font:700 34px "Cormorant Garamond","Noto Serif TC",serif;color:var(--bronze)}
-.sub{margin:0 0 30px;color:var(--mute);font-style:italic}
+/* 菜單 */
+body[data-t="day"] .sec[data-when="night"],body[data-t="night"] .sec[data-when="day"]{display:none}
+#menu.swap{animation:swap .9s ease both}
+@keyframes swap{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sec{position:relative;max-width:1040px;margin:0 auto;padding:76px 6vw}
+.sec::before{content:"";position:absolute;top:0;left:6vw;right:6vw;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+h2{margin:0 0 6px;font:700 34px "Cormorant Garamond","Noto Serif TC",serif;color:var(--bronze)}
+h2::after{content:"";display:block;width:44px;height:2px;margin-top:10px;background:var(--bronze);opacity:.7}
+.sub{margin:10px 0 30px;color:var(--mute);font-style:italic}
 .items{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 52px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 56px}
-.item{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:16px 0;border-bottom:1px dotted var(--line)}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:16px 8px;margin:0 -8px;border-bottom:1px dotted var(--line);transition:background .3s}
+.item:hover{background:color-mix(in srgb,var(--bronze) 8%,transparent)}
 .item h3{margin:0;font-size:19px;font-weight:600}
-.item .p{grid-row:1/3;grid-column:2;align-self:start;text-align:right;font:700 19px "Cormorant Garamond",serif;color:var(--bronze)}
+.item .p{grid-row:1/3;grid-column:2;align-self:start;text-align:right;font:700 20px "Cormorant Garamond",serif;color:var(--bronze)}
 .item .d{font-size:15px}
 .item .t{color:var(--mute);font-style:italic;font-size:14px}
-.soon{margin-left:8px;padding:0 8px;border:1px solid var(--line);font-size:12px;font-weight:400;color:var(--mute)}
-.spread{overflow-x:auto;margin:0 0 10px}
-.spread img{display:block;width:100%;min-width:880px;height:auto;border:1px solid var(--line)}
-.spread-hint{margin:6px 0 22px;font-size:13px;color:var(--mute)}
+.soon{margin-left:8px;padding:0 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:400;color:var(--mute)}
+.spread{max-width:820px;margin:0 auto 18px}
+.spread img{display:block;width:100%;height:auto;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.18)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--bronze);padding:8px 0}
-#reserve{text-align:center}
-footer{padding:44px 6vw 60px;border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:14px}
+#reserve{text-align:center}#reserve h2::after{margin-left:auto;margin-right:auto}
+footer{padding:50px 6vw 64px;text-align:center;color:var(--mute);font-size:14px}
 footer em{display:block;margin-top:10px;font-family:"Cormorant Garamond",serif;font-size:17px}
 footer ul{display:flex;justify-content:center;gap:18px;margin:0 0 14px;padding:0;list-style:none}
 footer ul a{color:var(--bronze);font-size:15px}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
+
+/* 捲動時淡入 */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s ease}
+.js .rv.in{opacity:1;transform:none}
+@media (max-width:600px){.hero{padding-top:calc(var(--R) + 130px)}.sec{padding:56px 6vw}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition-duration:.01s !important;animation:none !important}.js .rv{opacity:1;transform:none}}

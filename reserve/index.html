@@ -4,11 +4,12 @@
 <link rel="icon" href="../assets/images/bamboo/logo.png">
 <link rel="stylesheet" href="style.css">
 </head><body><main>
-<img class="logo" alt="Bamboo logo" src="../assets/images/bamboo/logo.png">
+<a href="../" aria-label="回到首頁"><img class="logo" alt="Bamboo logo" src="../assets/images/bamboo/logo.png"></a>
 <h1>Bamboo 訂位</h1>
 <p class="hint c">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</p>
 
 <section id="s1">
+<div class="box"><b id="dep"></b><br>匯款資訊：<b id="bankTop"></b><br><span class="hint">可用信用卡付款，或轉帳後填寫帳號後五碼。</span></div>
 <label>日期<input type="date" id="d"></label>
 <div class="caps"><span>人數</span><span>時</span><span>分</span></div>
 <div class="wbox">
@@ -21,7 +22,6 @@
 <label>姓名<input id="name" autocomplete="name"></label>
 <label>手機<input id="phone" type="tel" autocomplete="tel"></label>
 <label>Email（確認與提醒信會寄到這裡）<input id="email" type="email" autocomplete="email"></label>
-<p id="dep"></p>
 <button id="go">送出訂位</button>
 </section>
 

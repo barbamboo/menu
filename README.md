@@ -9,7 +9,7 @@ assets/js/bamboo-menu.js       ★ 菜單品項、價格、說明，改這裡
 assets/js/bamboo-config.js     ★ 訂位頁網址、Facebook／Instagram／Email
 assets/js/bamboo.js            產生菜單與導覽列、語言切換
 assets/css/bamboo.css          樣式與顏色（最上面的 :root）
-assets/images/bamboo/          logo.png、首頁背景 hero.jpg、設計菜單圖 menu-zh/en.jpg
+assets/images/bamboo/          logo.png、搖盪的竹子 bamboo.gif、設計菜單圖 menu-zh/en.jpg
 reserve/                       客人訂位頁（滾輪選時間、刷卡或轉帳）
   config.js                    ★ API 網址、時段、人數、訂金、付款方式
 admin/                         店員後台（確認收款、取消）
@@ -21,10 +21,13 @@ supabase/                      後端：schema.sql、functions/api/index.ts
 |---|---|
 | 價格、品項、說明 | `assets/js/bamboo-menu.js` |
 | 社群連結、Email | `assets/js/bamboo-config.js`（留空就不顯示） |
-| 設計菜單圖、首頁背景、logo | 換掉 `assets/images/bamboo/` 裡同名檔案 |
+| 設計菜單圖、竹子動畫、logo | 換掉 `assets/images/bamboo/` 裡同名檔案 |
+| 哪些品項在白天／夜晚顯示 | `assets/js/bamboo-menu.js` 每個區塊的 `when`（`"day"` 白天、`"night"` 夜晚、不寫＝兩邊都有） |
+| 白天／夜晚的顏色 | `assets/css/bamboo.css` 最上面兩組顏色變數 |
 | 可訂時段、人數上限、訂金 | `reserve/config.js` **和** `supabase/functions/api/index.ts` 最上面的 `CFG`、`SHIFTS`（兩邊要一致） |
 | 只收刷卡或只收轉帳 | `reserve/config.js` 的 `PAY` |
-| 匯款帳號 | `supabase/functions/api/index.ts` 的 `CFG.bank` |
+| 匯款資訊 | `reserve/config.js` 的 `BANK`（訂位頁顯示）和 `supabase/functions/api/index.ts` 的 `CFG.bank`（Email 顯示） |
+| 訂金（目前每位 $200） | `reserve/config.js` 的 `FLAT`／`PER_PERSON` **和** `index.ts` 的 `CFG.flat`／`CFG.perPerson`；改成每筆訂位固定金額就設 `PER_PERSON = 0`、`FLAT = 金額` |
 | 營業時間文字 | `index.html`、`reserve/index.html` |
 
 ## 更新 GitHub（在 Codespaces 終端機）
@@ -58,3 +61,8 @@ Settings → Pages 設定 main 分支、/(root)。
 
 ## 上線前請測試
 先用綠界測試環境（綠界開發者文件有測試商店與測試卡號）：訂一筆位，刷卡與轉帳兩條路都完整跑一遍，確認有收到信。
+
+## 後台（admin/）
+- 選營業日後按「載入」：上方卡片顯示當天組數、人數、已收訂金、待處理；下方有「時段統計」（每小時幾組幾人）和訂位清單。
+- 「匯出全部 CSV」會下載所有訂位（含已取消），Excel 可直接開啟。
+- 轉帳的訂位在這裡按「確認收款」，客人才會收到確認信。

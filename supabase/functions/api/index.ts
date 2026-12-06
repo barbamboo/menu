@@ -109,8 +109,13 @@ Deno.serve(async (req) => {
     if (req.headers.get("x-admin-secret") !== E("ADMIN_SECRET")) return json({ error: "密碼錯誤" }, 401);
     const b = await req.json();
     if (b.action === "list") {
-      const since = new Date(Date.now() + 8 * 3600e3 - 86400e3).toISOString().slice(0, 10);
-      const { data } = await sb.from("reservations").select("*").gte("date", since).neq("status", "cancelled").order("date").order("time");
+      const re = /^\d{4}-\d\d-\d\d$/;
+      let q = sb.from("reservations").select("*");
+      if (!b.all) { // 預設：指定日期範圍、不含已取消；all=true 時匯出全部
+        q = q.gte("date", re.test(b.from ?? "") ? b.from : new Date(Date.now() + 8 * 3600e3 - 86400e3).toISOString().slice(0, 10)).neq("status", "cancelled");
+        if (re.test(b.to ?? "")) q = q.lte("date", b.to);
+      }
+      const { data } = await q.order("date").order("time");
       return json({ rows: (data ?? []).map((r) => ({ ...r, time: label(r) })) });
     }
     if (b.action === "confirm") {

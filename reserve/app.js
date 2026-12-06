@@ -23,7 +23,7 @@ function Wheel(el, onChange) {
     get: () => vals[idx]
   };
 }
-const upd = () => { $("dep").textContent = `訂金 $${FLAT + PER_PERSON * wP.get()}，到店消費時折抵。`;
+const upd = () => { $("dep").textContent = PER_PERSON ? `訂金每位 $${PER_PERSON}，${wP.get()} 位共 $${FLAT + PER_PERSON * wP.get()}，到店消費時折抵。` : `訂金 $${FLAT}，到店消費時折抵。`;
   $("pick").textContent = `${wP.get()} 位　${pad(wH.get())}:${pad(wM.get())}${wH.get() < 6 ? "（隔日凌晨）" : ""}`; };
 const wP = Wheel($("wP"), upd), wM = Wheel($("wM"), upd);
 const wH = Wheel($("wH"), () => { fillMin(); upd(); });
@@ -33,6 +33,7 @@ function fillMin() {
 }
 wP.set(Array.from({length: MAX_PARTY}, (_, i) => ({v: i + 1, l: String(i + 1)})), 2);
 wH.set([...new Set(slots.map(hourOf))].map(h => ({v: h, l: (h < 6 ? "隔日 " : "") + pad(h)})), 19);
+$("bankTop").textContent = BANK;
 fillMin(); upd();
 $("d").min = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 
@@ -43,7 +44,7 @@ function show(m) { $("pCard").hidden = m !== "card"; $("pBank").hidden = m !== "
 function step2(j) {
   $("s1").hidden = true; $("s3").hidden = true; $("s2").hidden = false;
   $("sum").textContent = `${j.date}　${j.time}　${j.party} 位`; $("amt").textContent = "$" + j.deposit;
-  $("bank").textContent = j.bank; $("code").textContent = j.code; CODE = j.code;
+  $("bank").textContent = BANK; $("code").textContent = j.code; CODE = j.code;
   $("tCard").hidden = !PAY.card; $("tBank").hidden = !PAY.transfer; show(PAY.card ? "card" : "bank");
 }
 $("tCard").onclick = () => show("card"); $("tBank").onclick = () => show("bank");

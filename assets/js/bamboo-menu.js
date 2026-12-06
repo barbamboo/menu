@@ -1,7 +1,8 @@
 // 菜單資料：想改品項、價格、說明，只要改這個檔案。
 // 每個文字欄位都是 [中文, English]。price 可以是任何字串。
+// when："day" 只在白天模式顯示、"night" 只在夜晚模式顯示、不寫就是兩邊都顯示。
 const MENU = [
-  { id: "cocktails", nav: ["咖啡調酒", "Cocktails"],
+  { id: "cocktails", when: "night", nav: ["咖啡調酒", "Cocktails"],
     title: ["咖啡調酒", "Coffee Cocktails"],
     sub: ["同樣的食材，不同的風味展現。每杯 $320。", "Same ingredients. Different dimensions. $320 each."],
     spread: { zh: "assets/images/bamboo/menu-zh.jpg", en: "assets/images/bamboo/menu-en.jpg" },   // 設計菜單圖；不想顯示就刪掉這一行
@@ -25,7 +26,7 @@ const MENU = [
         desc: ["伏特加／咖啡利口酒／濃縮咖啡／可可苦精", "Vodka / Coffee liqueur / Espresso / Cacao bitters"],
         tag: ["提神醒腦，如一場甜蜜的逃亡。", "Sharp mind, sweet escape."] }
     ] },
-  { id: "coffee", nav: ["手沖", "Pour-over"],
+  { id: "coffee", when: "day", nav: ["手沖", "Pour-over"],
     title: ["手沖與橄欖油咖啡", "Pour-over & Olive Oil Coffee"],
     sub: ["手沖咖啡 $180（兩支豆單擇一）", "Pour-over $180 — choose one of two beans"],
     items: [
@@ -35,15 +36,18 @@ const MENU = [
         desc: ["特級初榨橄欖油／手沖咖啡", "Extra virgin olive oil / Pour-over coffee"],
         tag: ["豐盈、和諧、令人心神愉悅。", "Exuberant, harmonious, and euphoric."] }
     ] },
-  { id: "tea", nav: ["茶與無酒精", "Tea"],
-    cols: [
-      { title: ["茶", "Tea"], items: [
-        { name: ["舒緩茶", "Soothing Tea"], price: "$160" },
-        { name: ["紅龍茶", "Red Dragon Tea"], price: "$160" },
-        { name: ["梔子綠茶", "Gardenia Green Tea"], price: "$160" } ] },
-      { title: ["脫醇紅白酒", "Non-alcoholic Wine"], items: [
-        { name: ["脫醇紅酒", "Dealcoholized Red"], price: "$800" },
-        { name: ["脫醇白酒", "Dealcoholized White"], price: "$800" } ] }
+  { id: "tea", when: "day", nav: ["茶", "Tea"],
+    title: ["茶", "Tea"],
+    items: [
+      { name: ["舒緩茶", "Soothing Tea"], price: "$160" },
+      { name: ["紅龍茶", "Red Dragon Tea"], price: "$160" },
+      { name: ["梔子綠茶", "Gardenia Green Tea"], price: "$160" }
+    ] },
+  { id: "wine", when: "night", nav: ["脫醇酒", "Non-alc Wine"],
+    title: ["脫醇紅白酒", "Non-alcoholic Wine"],
+    items: [
+      { name: ["脫醇紅酒", "Dealcoholized Red"], price: "$800" },
+      { name: ["脫醇白酒", "Dealcoholized White"], price: "$800" }
     ] },
   { id: "food", nav: ["輕食甜點", "Food"],
     cols: [

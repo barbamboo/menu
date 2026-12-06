@@ -1,10 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bamboo 訂位後台</title>
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="icon" href="../assets/images/bamboo/logo.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
 <h2>Bamboo 訂位後台</h2>
-<input id="pw" type="password" placeholder="後台密碼" autocomplete="current-password"> <button id="load">載入</button>
+<div class="bar">
+ <input id="pw" type="password" placeholder="後台密碼" autocomplete="current-password">
+ <input id="d" type="date" aria-label="營業日">
+ <button id="load">載入</button>
+ <button id="csv" class="alt">匯出全部 CSV</button>
+</div>
+<p class="hint">日期是「營業日」：凌晨 00:00–02:00 的訂位算前一天。</p>
 <p id="msg" role="alert"></p>
-<div class="w"><table><thead><tr><th>日期</th><th>時間</th><th>人數</th><th>姓名／電話</th><th>訂金</th><th>編號</th><th>後五碼</th><th>狀態</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="cards" id="cards"></div>
+<h3>時段統計</h3>
+<div class="w"><table><thead><tr><th>時段</th><th>組數</th><th>人數</th><th>已確認</th><th>待處理</th></tr></thead><tbody id="stat"></tbody></table></div>
+<h3>訂位清單</h3>
+<div class="w"><table class="wide"><thead><tr><th>時間</th><th>人數</th><th>姓名／電話</th><th>訂金</th><th>編號</th><th>付款</th><th>後五碼</th><th>狀態</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
 <script src="../reserve/config.js"></script>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script>
+</body></html>

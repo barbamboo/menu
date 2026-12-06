@@ -1,25 +1,65 @@
-// API 網址在 ../reserve/config.js
-const ST = {pending: "待轉帳", reported: "待核對", paid: "已確認"};
+// API 網址與設定在 ../reserve/config.js
 const $ = id => document.getElementById(id);
+const ST = {pending: "待付款", reported: "待核對", paid: "已確認", cancelled: "已取消"};
+const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const mins = t => { const [h, m] = t.slice(0, 5).split(":").map(Number); return h * 60 + m + (h < 6 ? 1440 : 0); };
 async function call(b) {
   const r = await fetch(API + "/admin", {method: "POST", headers: {"content-type": "application/json", "x-admin-secret": $("pw").value}, body: JSON.stringify(b)});
   const j = await r.json(); if (!r.ok) throw new Error(j.error || "錯誤"); return j;
 }
 function cell(tr, t) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); return td; }
 function btn(td, t, fn) { const b = document.createElement("button"); b.textContent = t; b.onclick = fn; td.appendChild(b); }
+function card(label, value) {
+  const d = document.createElement("div"); d.className = "card";
+  const b = document.createElement("b"); b.textContent = value; const s = document.createElement("span"); s.textContent = label;
+  d.append(b, s); $("cards").appendChild(d);
+}
 async function load() {
   $("msg").textContent = "";
   try {
-    const {rows} = await call({action: "list"}); $("tb").replaceChildren();
+    const d = $("d").value || today(); $("d").value = d;
+    const {rows} = await call({action: "list", from: d, to: d});
+    rows.sort((a, b) => mins(a.time) - mins(b.time));
+
+    $("cards").replaceChildren();
+    card("訂位組數", rows.length); card("總人數", rows.reduce((s, r) => s + r.party, 0));
+    card("已收訂金", "$" + rows.filter(r => r.status === "paid").reduce((s, r) => s + r.deposit, 0));
+    card("待處理", rows.filter(r => r.status !== "paid").length);
+
+    const by = new Map();
+    for (const r of rows) { const h = r.time.slice(0, 2), o = by.get(h) || {g: 0, p: 0, ok: 0, td: 0};
+      o.g++; o.p += r.party; if (r.status === "paid") o.ok++; else o.td++; by.set(h, o); }
+    $("stat").replaceChildren();
+    for (const [h, o] of by) { const tr = document.createElement("tr");
+      cell(tr, `${h}:00–${h}:59` + (+h < 6 ? "（隔日）" : "")); cell(tr, o.g); cell(tr, o.p); cell(tr, o.ok); cell(tr, o.td); $("stat").appendChild(tr); }
+
+    $("tb").replaceChildren();
+    if (!rows.length) { const tr = document.createElement("tr"); const td = cell(tr, "這天沒有訂位"); td.colSpan = 9; $("tb").appendChild(tr); $("stat").appendChild(tr.cloneNode(true)); }
     for (const r of rows) {
       const tr = document.createElement("tr");
-      cell(tr, r.date); cell(tr, r.time); cell(tr, r.party); cell(tr, r.name + " / " + r.phone); cell(tr, "$" + r.deposit); cell(tr, r.code); cell(tr, r.last5 || "");
+      cell(tr, r.time); cell(tr, r.party); cell(tr, r.name + " / " + r.phone); cell(tr, "$" + r.deposit); cell(tr, r.code);
+      cell(tr, r.pay_method === "card" ? "刷卡" : "轉帳"); cell(tr, r.last5 || "");
       cell(tr, ST[r.status] || r.status).className = r.status;
       const a = document.createElement("td");
-      if (r.status !== "paid") btn(a, "確認收款", async () => { await call({action: "confirm", id: r.id}); load(); });
-      btn(a, "取消", async () => { if (confirm("確定取消這筆訂位？")) { await call({action: "cancel", id: r.id}); load(); } });
+      if (r.status !== "paid") btn(a, "確認收款", async () => { try { await call({action: "confirm", id: r.id}); load(); } catch (e) { $("msg").textContent = e.message; } });
+      btn(a, "取消", async () => { if (confirm("確定取消這筆訂位？")) { try { await call({action: "cancel", id: r.id}); load(); } catch (e) { $("msg").textContent = e.message; } } });
       tr.appendChild(a); $("tb").appendChild(tr);
     }
   } catch (e) { $("msg").textContent = e.message; }
 }
-$("load").onclick = load;
+$("d").value = today();
+$("load").onclick = load; $("d").onchange = load;
+
+// 匯出全部訂位（含已取消）為 CSV，Excel 可直接開啟
+$("csv").onclick = async () => {
+  try {
+    const {rows} = await call({action: "list", all: true});
+    const head = ["日期", "時間", "人數", "姓名", "電話", "Email", "訂金", "訂金編號", "付款方式", "後五碼", "狀態", "建立時間"];
+    const f = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const lines = [head.map(f).join(",")].concat(rows.map(r => [r.date, r.time, r.party, r.name, r.phone, r.email, r.deposit, r.code,
+      r.pay_method === "card" ? "刷卡" : "轉帳", r.last5, ST[r.status] || r.status, r.created_at].map(f).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+    a.download = "bamboo-reservations-" + today() + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+  } catch (e) { $("msg").textContent = e.message; }
+};
