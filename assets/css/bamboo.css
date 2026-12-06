@@ -1,0 +1,26 @@
+/* Bamboo 專用樣式：蓋在模板的 style.css 之後。顏色集中在 :root */
+:root{--ink:#2b2420;--mute:#6f6256;--bronze:#8c5a3a;--line:#c9b9a2;--paper:#ece3d3;--paper2:#e4d8c3}
+body{font-family:"Noto Serif TC","Cormorant Garamond",Georgia,serif}
+body[data-l="zh"] .en,body[data-l="en"] .zh{display:none}
+#home{background:url(../images/bamboo/hero.jpg) center/cover no-repeat !important}
+.bb-logo{display:block;margin:0 auto 14px;width:clamp(90px,14vw,140px);height:auto;border-radius:50%}
+.navbar-brand img{height:30px;width:30px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.pfblock,.pfblock-gray,.pfblock-black{background:var(--paper) !important;color:var(--ink) !important}
+.pfblock-gray{background:var(--paper2) !important}
+.pfblock-title{color:var(--bronze) !important}
+.pfblock-subtitle{color:var(--mute) !important;font-style:italic}
+.pfblock-line{background:var(--bronze) !important}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:16px 0;border-bottom:1px dotted var(--line);text-align:left}
+.item h3{margin:0;font-size:19px;font-weight:600;color:var(--ink)}
+.item .p{font:700 19px "Cormorant Garamond",serif;color:var(--bronze);grid-row:1/3;grid-column:2;align-self:start;text-align:right}
+.item .d{font-size:15px}
+.item .t{color:var(--mute);font-style:italic;font-size:14px}
+.soon{border:1px solid var(--line);font-size:12px;padding:0 8px;margin-left:8px;color:var(--mute);font-weight:400}
+.bb-col .pfblock-title{font-size:26px}
+.spread{overflow-x:auto;margin:0 0 28px}
+.spread img{display:block;width:100%;min-width:880px;height:auto;border:1px solid var(--line)}
+.spread-hint{font-size:13px;color:var(--mute);margin:-18px 0 22px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--bronze);padding:8px 0}
+.bb-btn{display:inline-block;margin-top:18px;padding:12px 30px;border:1px solid var(--bronze);color:var(--bronze);text-decoration:none;font-size:16px}
+.bb-btn:hover{background:var(--bronze);color:#fff;text-decoration:none}
+#reserve{text-align:center}

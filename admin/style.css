@@ -1,0 +1,4 @@
+:root{color-scheme:light}body{margin:0;background:#ece3d3;color:#2b2420;font:15px/1.6 "Noto Serif TC",Georgia,serif;padding:20px}
+input,button{font:inherit;padding:8px 12px;border:1px solid #c9b9a2}button{background:#8c5a3a;color:#fff;cursor:pointer;margin:2px}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px;background:#f6f0e4}th,td{border:1px solid #c9b9a2;padding:6px 8px;text-align:left}
+.paid{color:#2d6a3e}.reported{color:#b36b00;font-weight:600}.pending{color:#777}

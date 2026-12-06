@@ -1,0 +1,99 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const E = (k: string) => Deno.env.get(k)!;
+const sb = createClient(E("SUPABASE_URL"), E("SUPABASE_SERVICE_ROLE_KEY"));
+
+// ===== 可調整設定 =====
+const CFG = {
+  perPerson: 200, flat: 0,            // 訂金 = flat + perPerson × 人數
+  seatsPerWindow: 20, dwellMin: 90,   // 同一個 90 分鐘內最多可坐 20 人
+  maxParty: 8, holdMinutes: 60,       // 單筆人數上限；未回報後五碼的保留時間
+  closedWeekday: 1,                   // 0=週日 … 1=週一公休
+  stepMin: 10,
+  bank: "(013) 003506161974 陳O宏",
+};
+const SHIFTS = [["12:00", "18:00"], ["20:00", "01:00"]]; // 咖啡、調酒的「最晚可訂時間」；01:00 = 隔日凌晨
+// =====================
+
+const mins = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m + (h < 6 ? 1440 : 0); };
+const validSlot = (t: string) => /^\d\d:\d\d$/.test(t) && SHIFTS.some(([a, b]) => mins(t) >= mins(a) && mins(t) <= mins(b) && (mins(t) - mins(a)) % CFG.stepMin === 0);
+const label = (r: any) => r.time + (Number(r.time.slice(0, 2)) < 6 ? "（隔日凌晨）" : "");
+const deposit = (n: number) => CFG.flat + CFG.perPerson * n;
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, x-admin-secret", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
+
+async function mail(to: string, subject: string, html: string) {
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${E("RESEND_API_KEY")}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: E("MAIL_FROM"), to, subject, html }),
+  });
+}
+const info = (r: any) => `<p>日期：${r.date}　時間：${label(r)}　人數：${r.party}<br>訂金：$${r.deposit}　訂金編號：<b>${r.code}</b></p>`;
+const foot = "<p>Bamboo Coffee &amp; Cocktails</p>";
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const url = new URL(req.url), path = url.pathname;
+
+  if (path.endsWith("/create")) {
+    const b = await req.json(), party = Number(b.party);
+    if (!/^\d{4}-\d\d-\d\d$/.test(b.date ?? "") || !validSlot(b.time ?? "") || !b.name || !b.phone || !/^\S+@\S+$/.test(b.email ?? "") || !(party >= 1 && party <= CFG.maxParty))
+      return json({ error: "資料不完整、時間不正確或人數超過上限" }, 400);
+    if (new Date(b.date + "T00:00:00Z").getUTCDay() === CFG.closedWeekday) return json({ error: "週一公休，請選擇其他日期" }, 400);
+    if (b.date < new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)) return json({ error: "日期已過" }, 400);
+    const hold = new Date(Date.now() - CFG.holdMinutes * 60000).toISOString(), x = mins(b.time);
+    const { data: rows } = await sb.from("reservations").select("time,party,status,created_at").eq("date", b.date).in("status", ["paid", "reported", "pending"]);
+    const used = (rows ?? []).filter((r) => r.status !== "pending" || r.created_at > hold).filter((r) => Math.abs(mins(r.time) - x) < CFG.dwellMin).reduce((s, r) => s + r.party, 0);
+    if (used + party > CFG.seatsPerWindow) return json({ error: "此時段已額滿，請選擇其他時間" }, 409);
+    const code = crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase();
+    const row = { code, date: b.date, time: b.time, party, name: String(b.name).slice(0, 40), phone: String(b.phone).slice(0, 20), email: b.email, deposit: deposit(party) };
+    const { error } = await sb.from("reservations").insert(row);
+    if (error) return json({ error: "建立訂位失敗，請再試一次" }, 500);
+    await mail(row.email, "Bamboo 訂位：請完成訂金轉帳",
+      `<p>${esc(row.name)} 您好，您的訂位已暫時保留 ${CFG.holdMinutes} 分鐘。</p>${info(row)}<p>匯款帳號：${CFG.bank}<br>轉帳後請到 <a href="${E("SITE_URL")}/?code=${code}">這個頁面</a> 填寫帳號後五碼，我們核對後會寄出訂位成功通知。</p>${foot}`);
+    return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
+  }
+
+  if (path.endsWith("/lookup")) {
+    const { data: r } = await sb.from("reservations").select("code,date,time,party,deposit,status").eq("code", (url.searchParams.get("code") ?? "").toUpperCase()).maybeSingle();
+    return r ? json({ ...r, time: label(r), bank: CFG.bank }) : json({ error: "找不到訂位" }, 404);
+  }
+
+  if (path.endsWith("/notice")) {
+    const b = await req.json();
+    if (!/^\d{5}$/.test(b.last5 ?? "")) return json({ error: "請填寫 5 位數字" }, 400);
+    const { data } = await sb.from("reservations").update({ last5: b.last5, status: "reported" }).eq("code", String(b.code).toUpperCase()).in("status", ["pending", "reported"]).select("code");
+    return data?.length ? json({ ok: true }) : json({ error: "找不到可更新的訂位（可能已逾時或已確認）" }, 404);
+  }
+
+  if (path.endsWith("/admin")) {
+    if (req.headers.get("x-admin-secret") !== E("ADMIN_SECRET")) return json({ error: "密碼錯誤" }, 401);
+    const b = await req.json();
+    if (b.action === "list") {
+      const since = new Date(Date.now() + 8 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+      const { data } = await sb.from("reservations").select("*").gte("date", since).neq("status", "cancelled").order("date").order("time");
+      return json({ rows: (data ?? []).map((r) => ({ ...r, time: label(r) })) });
+    }
+    if (b.action === "confirm") {
+      const { data: r } = await sb.from("reservations").update({ status: "paid" }).eq("id", b.id).in("status", ["pending", "reported"]).select().maybeSingle();
+      if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
+      return json({ ok: !!r });
+    }
+    if (b.action === "cancel") { await sb.from("reservations").update({ status: "cancelled" }).eq("id", b.id); return json({ ok: true }); }
+    return json({ error: "unknown action" }, 400);
+  }
+
+  if (path.endsWith("/remind")) { // 每天排程呼叫，標頭帶 x-admin-secret
+    if (req.headers.get("x-admin-secret") !== E("ADMIN_SECRET")) return json({ error: "no" }, 401);
+    const t = new Date(Date.now() + 32 * 3600e3).toISOString().slice(0, 10);
+    const { data } = await sb.from("reservations").select("*").eq("date", t).eq("status", "paid").eq("reminded", false);
+    for (const r of data ?? []) {
+      await mail(r.email, "Bamboo 明天見", `<p>${esc(r.name)} 您好，提醒您明天的訂位。</p>${info(r)}${foot}`);
+      await sb.from("reservations").update({ reminded: true }).eq("id", r.id);
+    }
+    return json({ sent: data?.length ?? 0 });
+  }
+  return json({ error: "not found" }, 404);
+});
