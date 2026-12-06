@@ -19,6 +19,15 @@ const validSlot = (t: string) => /^\d\d:\d\d$/.test(t) && SHIFTS.some(([a, b]) =
 const label = (r: any) => r.time + (Number(r.time.slice(0, 2)) < 6 ? "（隔日凌晨）" : "");
 const deposit = (n: number) => CFG.flat + CFG.perPerson * n;
 
+const ECPAY = E("ECPAY_ENV") === "prod" ? "https://payment.ecpay.com.tw" : "https://payment-stage.ecpay.com.tw";
+async function mac(p: Record<string, string>) { // 綠界 CheckMacValue（SHA256）
+  const q = Object.keys(p).filter((k) => k !== "CheckMacValue").sort().map((k) => `${k}=${p[k]}`).join("&");
+  const raw = `HashKey=${E("ECPAY_HASH_KEY")}&${q}&HashIV=${E("ECPAY_HASH_IV")}`;
+  const enc = encodeURIComponent(raw).replace(/~/g, "%7e").replace(/'/g, "%27").replace(/%20/g, "+").toLowerCase();
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(enc));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, x-admin-secret", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
 
@@ -51,9 +60,37 @@ Deno.serve(async (req) => {
     const row = { code, date: b.date, time: b.time, party, name: String(b.name).slice(0, 40), phone: String(b.phone).slice(0, 20), email: b.email, deposit: deposit(party) };
     const { error } = await sb.from("reservations").insert(row);
     if (error) return json({ error: "建立訂位失敗，請再試一次" }, 500);
-    await mail(row.email, "Bamboo 訂位：請完成訂金轉帳",
-      `<p>${esc(row.name)} 您好，您的訂位已暫時保留 ${CFG.holdMinutes} 分鐘。</p>${info(row)}<p>匯款帳號：${CFG.bank}<br>轉帳後請到 <a href="${E("SITE_URL")}/?code=${code}">這個頁面</a> 填寫帳號後五碼，我們核對後會寄出訂位成功通知。</p>${foot}`);
+    await mail(row.email, "Bamboo 訂位：請完成訂金付款",
+      `<p>${esc(row.name)} 您好，您的訂位已暫時保留 ${CFG.holdMinutes} 分鐘。</p>${info(row)}<p>匯款帳號：${CFG.bank}<br>請到 <a href="${E("SITE_URL")}/?code=${code}">這個頁面</a> 選擇信用卡付款，或轉帳後填寫帳號後五碼。付款確認後會寄出訂位成功通知。</p>${foot}`);
     return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
+  }
+
+  if (path.endsWith("/pay")) { // 信用卡：產生綠界付款表單
+    const code = String((await req.json()).code ?? "").toUpperCase();
+    const { data: r } = await sb.from("reservations").select("*").eq("code", code).eq("status", "pending").maybeSingle();
+    if (!r) return json({ error: "找不到待付款的訂位" }, 404);
+    if (r.created_at < new Date(Date.now() - CFG.holdMinutes * 60000).toISOString()) return json({ error: "保留時間已過，請重新訂位" }, 410);
+    const trade = "BB" + code + Date.now().toString(36).toUpperCase();
+    await sb.from("reservations").update({ trade_no: trade, pay_method: "card" }).eq("id", r.id);
+    const f: Record<string, string> = {
+      MerchantID: E("ECPAY_MERCHANT_ID"), MerchantTradeNo: trade,
+      MerchantTradeDate: new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace("T", " ").replace(/-/g, "/"),
+      PaymentType: "aio", TotalAmount: String(r.deposit), TradeDesc: "Bamboo deposit", ItemName: "Bamboo 訂位訂金",
+      ReturnURL: `${E("SUPABASE_URL")}/functions/v1/api/ecpay-callback`, ClientBackURL: `${E("SITE_URL")}/?code=${code}`,
+      ChoosePayment: "Credit", EncryptType: "1",
+    };
+    f.CheckMacValue = await mac(f);
+    return json({ action: `${ECPAY}/Cashier/AioCheckOut/V5`, fields: f });
+  }
+
+  if (path.endsWith("/ecpay-callback")) { // 綠界付款結果通知
+    const p = Object.fromEntries(new URLSearchParams(await req.text()));
+    if ((await mac(p)) !== p.CheckMacValue) return new Response("0|bad mac", { status: 400 });
+    if (p.RtnCode === "1") {
+      const { data: r } = await sb.from("reservations").update({ status: "paid", pay_method: "card" }).eq("trade_no", p.MerchantTradeNo).in("status", ["pending", "reported"]).select().maybeSingle();
+      if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
+    }
+    return new Response("1|OK");
   }
 
   if (path.endsWith("/lookup")) {

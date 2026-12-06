@@ -1,15 +1,23 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bamboo 訂位</title>
-<link rel="stylesheet" href="style.css"></head><body><main>
-<img alt="Bamboo logo" src="../assets/images/bamboo/logo.png" style="width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 8px">
+<link rel="icon" href="../assets/images/bamboo/logo.png">
+<link rel="stylesheet" href="style.css">
+</head><body><main>
+<img class="logo" alt="Bamboo logo" src="../assets/images/bamboo/logo.png">
 <h1>Bamboo 訂位</h1>
-<p class="hint" style="text-align:center">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</p>
+<p class="hint c">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</p>
 
 <section id="s1">
 <label>日期<input type="date" id="d"></label>
-<label>時間（10 分鐘一個時段）<select id="t"></select></label>
-<label>人數<select id="n"></select></label>
+<div class="caps"><span>人數</span><span>時</span><span>分</span></div>
+<div class="wbox">
+ <div class="wheel" id="wP" tabindex="0" aria-label="人數"></div>
+ <div class="wheel" id="wH" tabindex="0" aria-label="時"></div>
+ <div class="wheel" id="wM" tabindex="0" aria-label="分"></div>
+ <div class="bar"></div>
+</div>
+<p class="hint c" id="pick"></p>
 <label>姓名<input id="name" autocomplete="name"></label>
 <label>手機<input id="phone" type="tel" autocomplete="tel"></label>
 <label>Email（確認與提醒信會寄到這裡）<input id="email" type="email" autocomplete="email"></label>
@@ -18,17 +26,24 @@
 </section>
 
 <section id="s2" hidden>
-<div class="box">
-<div id="sum"></div>
-<p>請轉帳訂金 <b id="amt"></b>（到店消費時折抵）<br>匯款帳號：<b id="bank"></b><br>訂金編號：<b id="code"></b></p>
+<div class="box"><div id="sum"></div><p>訂金 <b id="amt"></b>（到店消費時折抵）<br>訂金編號：<b id="code"></b></p></div>
+<div class="tabs"><button type="button" class="tab" id="tCard">信用卡付款</button><button type="button" class="tab" id="tBank">銀行轉帳</button></div>
+<div id="pCard">
+ <p class="hint">由綠界科技安全刷卡，付款成功後訂位立即成立，並寄出確認信。</p>
+ <button id="payCard">前往刷卡付款</button>
 </div>
-<label>轉帳成功後，請填寫您轉出帳號的後五碼<input id="l5" inputmode="numeric" maxlength="5" placeholder="12345"></label>
-<button id="send">送出後五碼</button>
-<p class="hint">未填寫後五碼的訂位只會保留 60 分鐘。我們核對收款後，會寄出訂位成功的 Email。</p>
+<div id="pBank" hidden>
+ <p>匯款帳號：<b id="bank"></b></p>
+ <label>轉帳成功後，請填寫您轉出帳號的後五碼<input id="l5" inputmode="numeric" maxlength="5" placeholder="12345"></label>
+ <button id="send">送出後五碼</button>
+ <p class="hint">我們核對收款後，會寄出訂位成功的 Email。</p>
+</div>
+<p class="hint">未付款的訂位只會保留 60 分鐘。</p>
 </section>
 
 <section id="s3" hidden><div class="box"><b id="done"></b></div></section>
 <p class="err" id="msg" role="alert"></p>
 </main>
 <script src="config.js"></script>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script>
+</body></html>

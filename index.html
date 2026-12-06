@@ -1,128 +1,52 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<meta name="description" content="Bamboo Coffee & Cocktails，新竹。Coffee / Cocktail / Warmth / Bamboo">
-
-	<meta property="og:title" content="Bamboo Coffee & Cocktails"></meta>
-	<meta property="og:description" content="Coffee / Cocktail / Warmth / Bamboo"></meta>
-	<!-- 網站放上 GitHub Pages 後，補上 og:url 與 og:image（完整網址）讓分享連結有預覽圖 -->
-
-	<title>Bamboo Coffee &amp; Cocktails 菜單</title>
-	<link rel="icon" href="assets/images/bamboo/logo.png">
-
-	<!-- CSS（沿用模板） -->
-	<link href="assets/bootstrap/css/bootstrap.min.css" rel="stylesheet" media="screen">
-	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.4/css/bootstrap.min.css">
-	<link href="assets/css/font-awesome.min.css" rel="stylesheet" media="screen">
-	<link href="assets/css/simple-line-icons.css" rel="stylesheet" media="screen">
-	<link href="assets/css/animate.css" rel="stylesheet">
-	<link href="assets/css/style.css" rel="stylesheet" media="screen">
-	<!-- Bamboo 專用樣式，放在最後面才能蓋過模板 -->
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&amp;family=Noto+Serif+TC:wght@400;600&amp;display=swap">
-	<link href="assets/css/bamboo.css" rel="stylesheet">
-
-	<script src="assets/js/modernizr.custom.js"></script>
-	<script src="//code.jquery.com/jquery-2.1.4.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bamboo Coffee &amp; Cocktails 菜單</title>
+<meta name="description" content="Bamboo Coffee & Cocktails，新竹。Coffee / Cocktail / Warmth / Bamboo">
+<meta property="og:title" content="Bamboo Coffee & Cocktails">
+<meta property="og:description" content="Coffee / Cocktail / Warmth / Bamboo">
+<link rel="icon" href="assets/images/bamboo/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&amp;family=Noto+Serif+TC:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="assets/css/bamboo.css">
 </head>
 <body data-l="zh">
+<nav>
+ <a class="brand" href="#home"><img src="assets/images/bamboo/logo.png" alt="">Bamboo</a>
+ <span id="navlinks"></span>
+ <button id="lang" type="button" aria-label="切換語言 / Switch language">EN / 中</button>
+</nav>
 
-	<!-- Preloader -->
-	<div id="preloader"><div id="status"></div></div>
+<header class="hero" id="home">
+ <div class="hero-in">
+  <img class="hero-logo" src="assets/images/bamboo/logo.png" alt="Bamboo Coffee &amp; Cocktails · Hsinchu · Estd. 2026">
+  <p class="kicker">Coffee / Cocktail / Warmth / Bamboo</p>
+  <h1>Bamboo</h1>
+  <p class="tag zh">把一杯好飲品留給更有深度的你。</p>
+  <p class="tag en">Good drinks for a deeper you.</p>
+  <p class="hours"><span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span><span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span></p>
+  <a class="cta" href="#reserve"><span class="zh">我要訂位</span><span class="en">Book a table</span></a>
+ </div>
+</header>
 
-	<!-- Home start -->
-	<section id="home" class="pfblock-image screen-height">
-		<div class="home-overlay"></div>
-		<div class="intro">
-			<img class="bb-logo" src="assets/images/bamboo/logo.png" alt="Bamboo logo">
-			<div class="start" style="font-size: 16pt; letter-spacing: .12em;">Coffee / Cocktail / Warmth / Bamboo</div>
-			<h1><div>Bamboo</div> Coffee &amp; Cocktails</h1>
-			<div class="start" style="font-size: 16pt;">
-				<span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span>
-				<span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span>
-			</div>
-		</div>
-		<a href="#cocktails">
-			<div class="scroll-down"><span><i class="fa fa-angle-down fa-2x"></i></span></div>
-		</a>
-	</section>
-	<!-- Home end -->
+<main id="menu"></main>
 
-	<!-- Navigation start（連結由 assets/js/bamboo.js 依菜單資料產生） -->
-	<header class="header">
-		<nav class="navbar navbar-custom" role="navigation">
-			<div class="container">
-				<div class="navbar-header">
-					<button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#custom-collapse">
-						<span class="sr-only">Toggle navigation</span>
-						<span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
-					</button>
-					<a class="navbar-brand" href="#home"><img src="assets/images/bamboo/logo.png" alt="">Bamboo</a>
-				</div>
-				<div class="collapse navbar-collapse" id="custom-collapse">
-					<ul class="nav navbar-nav navbar-right"></ul>
-				</div>
-			</div>
-		</nav>
-	</header>
-	<!-- Navigation end -->
+<section class="sec" id="reserve">
+ <h2><span class="zh">訂位</span><span class="en">Reservations</span></h2>
+ <p class="sub"><span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span><span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span></p>
+ <p id="soon" hidden><span class="zh">線上訂位即將開放，目前請透過電話或社群私訊預約。</span><span class="en">Online booking is coming soon. For now, please reserve by phone or social media message.</span></p>
+ <a class="cta dark" id="book" href="#reserve"><span class="zh">前往訂位</span><span class="en">Go to booking</span></a>
+</section>
 
-	<!-- 菜單各區塊（資料在 assets/js/bamboo-menu.js） -->
-	<div id="menu"></div>
+<footer>
+ <ul id="social"></ul>
+ Bamboo Coffee &amp; Cocktails · Hsinchu, Taiwan · Estd. 2026
+ <em>Same ingredients. Different dimensions.</em>
+</footer>
 
-	<!-- Reserve start -->
-	<section id="reserve" class="pfblock">
-		<div class="container">
-			<div class="row">
-				<div class="col-sm-8 col-sm-offset-2">
-					<div class="pfblock-header">
-						<h2 class="pfblock-title"><span class="zh">訂位</span><span class="en">Reservations</span></h2>
-						<div class="pfblock-line"></div>
-						<div class="pfblock-subtitle">
-							<span class="zh">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</span>
-							<span class="en">Closed Mondays · 12:00–19:00 Coffee · 20:00–02:00 Cocktails</span>
-						</div>
-					</div>
-					<p id="soon" hidden><span class="zh">線上訂位即將開放，目前請透過電話或社群私訊預約。</span><span class="en">Online booking is coming soon. For now, please reserve by phone or social media message.</span></p>
-					<a class="bb-btn" id="book" href="#reserve"><span class="zh">前往訂位</span><span class="en">Go to booking</span></a>
-				</div>
-			</div>
-		</div>
-	</section>
-	<!-- Reserve end -->
-
-	<!-- Footer start -->
-	<footer id="footer">
-		<div class="container">
-			<div class="row">
-				<div class="col-sm-12">
-					<ul class="social-links" id="social"></ul>
-					<p class="copyright">© 2026 Bamboo Coffee &amp; Cocktails · Hsinchu, Taiwan</p>
-					<!-- 網站版型改自中央大學咖啡研究社社團之夜網站，模板的原始授權／圖片來源請依原作者規定保留 -->
-				</div>
-			</div>
-		</div>
-	</footer>
-	<!-- Footer end -->
-
-	<div class="scroll-up"><a href="#home"><i class="fa fa-angle-up"></i></a></div>
-
-	<!-- Javascript（模板的外掛先載入，Bamboo 的最後載入） -->
-	<script src="assets/js/jquery-1.11.1.min.js"></script>
-	<script src="assets/bootstrap/js/bootstrap.min.js"></script>
-	<script src="assets/js/jquery.parallax-1.1.3.js"></script>
-	<script src="assets/js/imagesloaded.pkgd.js"></script>
-	<script src="assets/js/jquery.sticky.js"></script>
-	<script src="assets/js/smoothscroll.js"></script>
-	<script src="assets/js/wow.min.js"></script>
-	<script src="assets/js/jquery.easypiechart.js"></script>
-	<script src="assets/js/waypoints.min.js"></script>
-	<script src="assets/js/jquery.cbpQTRotator.js"></script>
-	<script src="assets/js/custom.js"></script>
-	<script src="assets/js/fade.js"></script>
-	<script src="assets/js/bamboo-menu.js"></script>
-	<script src="assets/js/bamboo-config.js"></script>
-	<script src="assets/js/bamboo.js"></script>
+<script src="assets/js/bamboo-menu.js"></script>
+<script src="assets/js/bamboo-config.js"></script>
+<script src="assets/js/bamboo.js"></script>
 </body>
 </html>

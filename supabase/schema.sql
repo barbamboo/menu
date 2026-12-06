@@ -6,6 +6,8 @@ create table reservations (
   party int not null,
   name text not null, phone text not null, email text not null,
   deposit int not null,
+  trade_no text,                         -- 綠界交易編號
+  pay_method text,                       -- card 刷卡 / 空白=轉帳
   last5 text,                            -- 客人填寫的匯款帳號後五碼
   status text not null default 'pending', -- pending 待轉帳 / reported 已填後五碼待核對 / paid 已確認 / cancelled
   reminded boolean not null default false,
