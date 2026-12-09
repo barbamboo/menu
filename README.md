@@ -28,6 +28,7 @@ supabase/                      後端：schema.sql、functions/api/index.ts
 | 只收刷卡或只收轉帳 | `reserve/config.js` 的 `PAY` |
 | 匯款資訊 | `reserve/config.js` 的 `BANK`（訂位頁顯示）和 `supabase/functions/api/index.ts` 的 `CFG.bank`（Email 顯示） |
 | 訂金（目前每位 $200） | `reserve/config.js` 的 `FLAT`／`PER_PERSON` **和** `index.ts` 的 `CFG.flat`／`CFG.perPerson`；改成每筆訂位固定金額就設 `PER_PERSON = 0`、`FLAT = 金額` |
+| 公休日（每週固定／特定日期） | 後台 `admin/` 的「公休日設定」，不用改程式 |
 | 營業時間文字 | `index.html`、`reserve/index.html` |
 
 ## 更新 GitHub（在 Codespaces 終端機）
@@ -38,7 +39,7 @@ rm -rf assets reserve admin supabase index.html && unzip -o bamboo-site.zip && c
 Settings → Pages 設定 main 分支、/(root)。
 
 ## 訂位後端上線
-1. Supabase 專案，SQL Editor 執行 `supabase/schema.sql`（已經建過舊版資料表的話，先刪掉重建，或補欄位 `trade_no text`、`pay_method text`）。
+1. Supabase 專案，SQL Editor 執行 `supabase/schema.sql`（已經建過舊版資料表的話，先刪掉重建，或補欄位 `trade_no text`、`pay_method text`）。新版 Supabase 建表後還要授權給 `service_role`（schema.sql 最後一行已包含），否則訂位會出現 permission denied。
 2. 部署 `supabase/functions/api/index.ts`，函式名稱 `api`，部署時加 `--no-verify-jwt`。
 3. Secrets：
 

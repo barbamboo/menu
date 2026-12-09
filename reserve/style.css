@@ -21,3 +21,15 @@ button:disabled{opacity:.5}
 .wi{height:40px;line-height:40px;scroll-snap-align:center;font-size:19px;color:#a09080;cursor:pointer;user-select:none}
 .wi.on{color:var(--ink);font-weight:600;font-size:22px}
 .bar{position:absolute;left:8px;right:8px;top:80px;height:40px;border-radius:9px;background:rgba(140,90,58,.12);pointer-events:none}
+.cap{margin:14px 0 4px;font-size:14px}
+.cal{background:var(--card);border:1px solid var(--l);border-radius:14px;padding:10px 12px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calh button{margin:0;width:40px;padding:2px 0;background:transparent;color:var(--b);font-size:24px}
+.calh button:disabled{opacity:.25;cursor:default}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.wd{font-size:12px;color:#6f6256}
+.day{margin:0;width:100%;aspect-ratio:1;padding:0;background:transparent;color:var(--ink);border-radius:50%;font-size:15px}
+.day:hover:not(:disabled){background:rgba(140,90,58,.15)}
+.day.on{background:var(--b);color:#fff}
+.day:disabled{opacity:.3;cursor:not-allowed}
+.day.closed{text-decoration:line-through}

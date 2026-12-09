@@ -13,6 +13,15 @@
 </div>
 <p class="hint">日期是「營業日」：凌晨 00:00–02:00 的訂位算前一天。</p>
 <p id="msg" role="alert"></p>
+<h3>公休日設定</h3>
+<div class="box">
+ <p class="hint">每週固定公休（打勾的星期，客人在訂位頁就不能選）：</p>
+ <div id="wds"></div>
+ <p class="hint">特定公休日（例如連假、店休）：</p>
+ <div class="bar"><input id="cd" type="date" aria-label="特定公休日"><button id="cdAdd" class="alt">加入</button></div>
+ <div id="cdl"></div>
+ <button id="cSave">儲存公休設定</button>
+</div>
 <div class="cards" id="cards"></div>
 <h3>時段統計</h3>
 <div class="w"><table><thead><tr><th>時段</th><th>組數</th><th>人數</th><th>已確認</th><th>待處理</th></tr></thead><tbody id="stat"></tbody></table></div>

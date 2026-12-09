@@ -19,6 +19,11 @@ const validSlot = (t: string) => /^\d\d:\d\d$/.test(t) && SHIFTS.some(([a, b]) =
 const label = (r: any) => r.time + (Number(r.time.slice(0, 2)) < 6 ? "（隔日凌晨）" : "");
 const deposit = (n: number) => CFG.flat + CFG.perPerson * n;
 
+async function closures() { // 公休日：每週固定休 + 特定日期（在後台設定，存在 settings 表）
+  const { data } = await sb.from("settings").select("value").eq("key", "closures").maybeSingle();
+  const v = (data?.value ?? {}) as { weekdays?: number[]; dates?: string[] };
+  return { weekdays: Array.isArray(v.weekdays) ? v.weekdays : [CFG.closedWeekday], dates: Array.isArray(v.dates) ? v.dates : [] };
+}
 const ECPAY = E("ECPAY_ENV") === "prod" ? "https://payment.ecpay.com.tw" : "https://payment-stage.ecpay.com.tw";
 async function mac(p: Record<string, string>) { // 綠界 CheckMacValue（SHA256）
   const q = Object.keys(p).filter((k) => k !== "CheckMacValue").sort().map((k) => `${k}=${p[k]}`).join("&");
@@ -50,7 +55,8 @@ Deno.serve(async (req) => {
     const b = await req.json(), party = Number(b.party);
     if (!/^\d{4}-\d\d-\d\d$/.test(b.date ?? "") || !validSlot(b.time ?? "") || !b.name || !b.phone || !/^\S+@\S+$/.test(b.email ?? "") || !(party >= 1 && party <= CFG.maxParty))
       return json({ error: "資料不完整、時間不正確或人數超過上限" }, 400);
-    if (new Date(b.date + "T00:00:00Z").getUTCDay() === CFG.closedWeekday) return json({ error: "週一公休，請選擇其他日期" }, 400);
+    const cl = await closures();
+    if (cl.weekdays.includes(new Date(b.date + "T00:00:00Z").getUTCDay()) || cl.dates.includes(b.date)) return json({ error: "這天公休，請選擇其他日期" }, 400);
     if (b.date < new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)) return json({ error: "日期已過" }, 400);
     const hold = new Date(Date.now() - CFG.holdMinutes * 60000).toISOString(), x = mins(b.time);
     const { data: rows } = await sb.from("reservations").select("time,party,status,created_at").eq("date", b.date).in("status", ["paid", "reported", "pending"]);
@@ -64,6 +70,8 @@ Deno.serve(async (req) => {
       `<p>${esc(row.name)} 您好，您的訂位已暫時保留 ${CFG.holdMinutes} 分鐘。</p>${info(row)}<p>匯款帳號：${CFG.bank}<br>請到 <a href="${E("SITE_URL")}/?code=${code}">這個頁面</a> 選擇信用卡付款，或轉帳後填寫帳號後五碼。付款確認後會寄出訂位成功通知。</p>${foot}`);
     return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
   }
+
+  if (path.endsWith("/config")) return json(await closures()); // 訂位頁用：讀取公休日
 
   if (path.endsWith("/pay")) { // 信用卡：產生綠界付款表單
     const code = String((await req.json()).code ?? "").toUpperCase();
@@ -122,6 +130,13 @@ Deno.serve(async (req) => {
       const { data: r } = await sb.from("reservations").update({ status: "paid" }).eq("id", b.id).in("status", ["pending", "reported"]).select().maybeSingle();
       if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
       return json({ ok: !!r });
+    }
+    if (b.action === "setClosures") {
+      const re = /^\d{4}-\d\d-\d\d$/;
+      const weekdays = (Array.isArray(b.weekdays) ? b.weekdays : []).map(Number).filter((n: number) => n >= 0 && n <= 6);
+      const dates = (Array.isArray(b.dates) ? b.dates : []).filter((d: string) => re.test(d)).sort();
+      const { error } = await sb.from("settings").upsert({ key: "closures", value: { weekdays, dates } });
+      return error ? json({ error: "儲存失敗：" + error.message }, 500) : json({ ok: true });
     }
     if (b.action === "cancel") { await sb.from("reservations").update({ status: "cancelled" }).eq("id", b.id); return json({ ok: true }); }
     return json({ error: "unknown action" }, 400);

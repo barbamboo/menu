@@ -35,7 +35,31 @@ wP.set(Array.from({length: MAX_PARTY}, (_, i) => ({v: i + 1, l: String(i + 1)}))
 wH.set([...new Set(slots.map(hourOf))].map(h => ({v: h, l: (h < 6 ? "隔日 " : "") + pad(h)})), 19);
 $("bankTop").textContent = BANK;
 fillMin(); upd();
-$("d").min = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
+// ---- 日曆：公休日與過去的日期不能點選 ----
+let closed = {weekdays: [CLOSED_WEEKDAY], dates: []};   // 預設值；實際公休日在後台設定，會從 /config 讀進來
+const todayStr = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const ty = +todayStr.slice(0, 4), tm = +todayStr.slice(5, 7) - 1;
+let vy = ty, vm = tm;
+const isClosed = s => closed.weekdays.includes(new Date(s + "T00:00:00Z").getUTCDay()) || closed.dates.includes(s);
+function renderCal() {
+  const first = new Date(Date.UTC(vy, vm, 1)).getUTCDay(), n = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate(), cur = vy * 12 + vm, base = ty * 12 + tm;
+  let h = `<div class="calh"><button type="button" data-nav="-1" ${cur <= base ? "disabled" : ""} aria-label="上個月">‹</button><b>${vy} 年 ${vm + 1} 月</b><button type="button" data-nav="1" ${cur >= base + 5 ? "disabled" : ""} aria-label="下個月">›</button></div><div class="calg">` +
+    ["日", "一", "二", "三", "四", "五", "六"].map(w => `<span class="wd">${w}</span>`).join("") + "<span></span>".repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const s = `${vy}-${pad(vm + 1)}-${pad(d)}`, cl = isClosed(s);
+    h += `<button type="button" class="day${cl ? " closed" : ""}${s === $("d").value ? " on" : ""}" data-d="${s}" ${cl || s < todayStr ? "disabled" : ""}${cl ? ' title="公休"' : ""}>${d}</button>`;
+  }
+  $("cal").innerHTML = h + "</div>";
+}
+$("cal").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.nav) { vm += +b.dataset.nav; if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; } }
+  else if (b.dataset.d) $("d").value = b.dataset.d;
+  renderCal();
+});
+renderCal();
+fetch(API + "/config").then(r => r.json()).then(j => { if (Array.isArray(j.weekdays)) { closed = j; if ($("d").value && isClosed($("d").value)) $("d").value = ""; renderCal(); } }).catch(() => {});
 
 // ---- 流程 ----
 async function call(path, opt) { const r = await fetch(API + path, opt); const j = await r.json(); if (!r.ok) throw new Error(j.error || "發生錯誤"); return j; }
@@ -51,7 +75,7 @@ $("tCard").onclick = () => show("card"); $("tBank").onclick = () => show("bank")
 $("go").onclick = async () => {
   err(); const d = $("d").value;
   if (!d) return err("請選擇日期");
-  if (new Date(d + "T00:00:00Z").getUTCDay() === CLOSED_WEEKDAY) return err("週一公休，請選擇其他日期");
+  if (isClosed(d)) return err("這天公休，請選擇其他日期");
   $("go").disabled = true;
   try { step2(await call("/create", {method: "POST", headers: HDR, body: JSON.stringify({date: d, time: pad(wH.get()) + ":" + pad(wM.get()), party: wP.get(), name: $("name").value, phone: $("phone").value, email: $("email").value})})); }
   catch (e) { err(e.message); } finally { $("go").disabled = false; }

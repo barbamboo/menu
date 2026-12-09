@@ -8,7 +8,10 @@ const grid = items => `<div class="items">${items.map(item).join("")}</div>`;
 const spread = s => `<div class="spread"><img class="zh" alt="${s.title[0]}菜單" src="${s.spread.zh}"><img class="en" alt="${s.title[1]} menu" src="${s.spread.en}"></div>` +
   `<details><summary>${t(["文字版菜單", "Text version"])}</summary>${grid(s.items)}</details>`;
 
-$("menu").innerHTML = MENU.map(s => `<section class="sec rv" id="${s.id}" data-when="${s.when || "both"}">` + head(s) + (s.spread ? spread(s) : grid(s.items)) + `</section>`).join("");
+const secBody = s => s.cols
+  ? `<div class="cols">${s.cols.map(c => `<div>${head(c)}${c.items.map(item).join("")}</div>`).join("")}</div>`
+  : head(s) + (s.spread ? spread(s) : grid(s.items));
+$("menu").innerHTML = MENU.map(s => `<section class="sec rv" id="${s.id}" data-when="${s.when || "both"}">` + secBody(s) + `</section>`).join("");
 
 // ---- 白天／夜晚 ----
 const body = document.body, sun = $("sunArm"), moon = $("moonArm");

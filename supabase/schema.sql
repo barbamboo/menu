@@ -14,3 +14,12 @@ create table reservations (
   created_at timestamptz not null default now()
 );
 alter table reservations enable row level security; -- 不開放公開權限，只透過 Edge Function 存取
+-- 新版 Supabase 不會自動開放新資料表，要明確授權給後端角色（只給 service_role，不給 anon）
+grant select, insert, update, delete on public.reservations to service_role;
+grant select, insert, update, delete on table reservations to service_role; -- 新專案的資料表不會自動開放，要明確授權給後端角色
+
+-- 公休日設定（後台「公休日設定」會寫入這裡）
+create table settings (key text primary key, value jsonb not null);
+alter table settings enable row level security;
+grant select, insert, update, delete on table settings to service_role;
+insert into settings (key, value) values ('closures', '{"weekdays":[1],"dates":[]}') on conflict do nothing;

@@ -11,3 +11,6 @@ button{background:#8c5a3a;color:#fff;cursor:pointer;margin:2px 0}button.alt{back
 .w{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#f6f0e4}table.wide{min-width:760px}
 th,td{border:1px solid #c9b9a2;padding:6px 8px;text-align:left}
 .paid{color:#2d6a3e}.reported{color:#b36b00;font-weight:600}.pending{color:#777}
+.box{background:#f6f0e4;border:1px solid #c9b9a2;padding:12px 14px;margin-top:10px}
+.chk{display:inline-block;margin:2px 14px 2px 0;white-space:nowrap}
+.tag{display:inline-block;margin:6px 6px 0 0;padding:2px 12px;background:#fff;border:1px solid #c9b9a2;border-radius:999px;cursor:pointer}

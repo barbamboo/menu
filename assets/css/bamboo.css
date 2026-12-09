@@ -40,7 +40,7 @@ body[data-t="night"] .stars{opacity:1}
 .sun{--s:76px;background:radial-gradient(circle at 40% 36%,#fff6cf,#ffc95a 55%,#f4973a);box-shadow:0 0 36px 14px rgba(255,190,80,.55),0 0 110px 46px rgba(255,170,60,.25)}
 .moon{--s:62px;background:radial-gradient(circle at 62% 64%,rgba(150,140,115,.4) 0 6px,transparent 7px),radial-gradient(circle at 33% 42%,rgba(150,140,115,.32) 0 4px,transparent 5px),radial-gradient(circle at 36% 32%,#fffef4,#efe6cc 62%,#cdc4ac);box-shadow:0 0 28px 8px rgba(235,230,200,.35),0 0 90px 28px rgba(190,210,230,.16)}
 .bam{position:absolute;bottom:-14px;width:clamp(150px,27vw,350px);height:auto;pointer-events:none;transition:filter 1.6s ease}
-.bam.l{left:-2vw}.bam.r{right:-2vw;transform:scaleX(-1)}
+.bam.l{left:-2vw;transform:scaleX(-1)}.bam.r{right:-2vw}
 body[data-t="night"] .bam{filter:brightness(2.2) saturate(.85) drop-shadow(0 0 12px rgba(130,210,200,.28))}
 .hero-in{position:relative;max-width:720px;color:var(--ink);transition:color .9s}
 .hero-logo{display:block;width:clamp(130px,22vw,200px);height:auto;margin:0 auto 14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.25))}
@@ -66,6 +66,7 @@ h2{margin:0 0 6px;font:700 34px "Cormorant Garamond","Noto Serif TC",serif;color
 h2::after{content:"";display:block;width:44px;height:2px;margin-top:10px;background:var(--bronze);opacity:.7}
 .sub{margin:10px 0 30px;color:var(--mute);font-style:italic}
 .items{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 52px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 56px}
 .item{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:16px 8px;margin:0 -8px;border-bottom:1px dotted var(--line);transition:background .3s}
 .item:hover{background:color-mix(in srgb,var(--bronze) 8%,transparent)}
 .item h3{margin:0;font-size:19px;font-weight:600}

@@ -10,7 +10,10 @@
 
 <section id="s1">
 <div class="box"><b id="dep"></b><br>匯款資訊：<b id="bankTop"></b><br><span class="hint">可用信用卡付款，或轉帳後填寫帳號後五碼。</span></div>
-<label>日期<input type="date" id="d"></label>
+<div class="cap">日期</div>
+<div class="cal" id="cal"></div>
+<input type="hidden" id="d">
+<p class="hint">劃線的日期為公休，不能預約。</p>
 <div class="caps"><span>人數</span><span>時</span><span>分</span></div>
 <div class="wbox">
  <div class="wheel" id="wP" tabindex="0" aria-label="人數"></div>

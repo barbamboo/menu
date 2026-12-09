@@ -54,12 +54,36 @@ $("load").onclick = load; $("d").onchange = load;
 $("csv").onclick = async () => {
   try {
     const {rows} = await call({action: "list", all: true});
-    const head = ["日期", "時間", "人數", "姓名", "電話", "Email", "訂金", "訂金編號", "付款方式", "後五碼", "狀態", "建立時間"];
+    const head = ["日期", "時間", "人數", "姓名", "電話", "Email", "訂金", "訂金編號", "付款方式", "綠界交易編號", "後五碼", "狀態", "建立時間"];
     const f = v => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const lines = [head.map(f).join(",")].concat(rows.map(r => [r.date, r.time, r.party, r.name, r.phone, r.email, r.deposit, r.code,
-      r.pay_method === "card" ? "刷卡" : "轉帳", r.last5, ST[r.status] || r.status, r.created_at].map(f).join(",")));
+      r.pay_method === "card" ? "刷卡" : "轉帳", r.trade_no, r.last5, ST[r.status] || r.status, r.created_at].map(f).join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
     a.download = "bamboo-reservations-" + today() + ".csv"; a.click(); URL.revokeObjectURL(a.href);
   } catch (e) { $("msg").textContent = e.message; }
+};
+
+// ---- 公休日設定 ----
+let CL = {weekdays: [], dates: []};
+const WD = ["日", "一", "二", "三", "四", "五", "六"];
+function renderCl() {
+  $("wds").replaceChildren();
+  WD.forEach((n, i) => {
+    const l = document.createElement("label"); l.className = "chk";
+    const c = document.createElement("input"); c.type = "checkbox"; c.checked = CL.weekdays.includes(i);
+    c.onchange = () => { CL.weekdays = c.checked ? [...CL.weekdays, i] : CL.weekdays.filter(x => x !== i); };
+    l.append(c, " 週" + n); $("wds").appendChild(l);
+  });
+  $("cdl").replaceChildren();
+  CL.dates.slice().sort().forEach(d => {
+    const s = document.createElement("span"); s.className = "tag"; s.textContent = d + " ✕"; s.title = "移除";
+    s.onclick = () => { CL.dates = CL.dates.filter(x => x !== d); renderCl(); }; $("cdl").appendChild(s);
+  });
+}
+fetch(API + "/config").then(r => r.json()).then(j => { CL = {weekdays: j.weekdays || [], dates: j.dates || []}; renderCl(); }).catch(() => renderCl());
+$("cdAdd").onclick = () => { const v = $("cd").value; if (v && !CL.dates.includes(v)) { CL.dates.push(v); renderCl(); } };
+$("cSave").onclick = async () => {
+  try { await call({action: "setClosures", weekdays: CL.weekdays, dates: CL.dates}); $("msg").textContent = "公休設定已儲存（需要先輸入後台密碼）"; $("msg").style.color = "#2d6a3e"; }
+  catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
 };
