@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bamboo Coffee &amp; Cocktails 菜單</title>
-<meta name="description" content="Bamboo Coffee & Cocktails，新竹。白天咖啡，夜晚調酒。">
+<meta name="description" content="Bamboo Coffee & Cocktails，新竹。白天咖啡與輕食，夜晚調酒與餐食。Coffee / Cocktail / Warmth / Bamboo。">
+<meta name="theme-color" content="#ece3d3">
+<meta name="format-detection" content="telephone=no">
 <meta property="og:title" content="Bamboo Coffee & Cocktails">
 <meta property="og:description" content="Coffee / Cocktail / Warmth / Bamboo">
+<meta property="og:type" content="website">
 <link rel="icon" href="assets/images/bamboo/logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&amp;family=Noto+Serif+TC:wght@400;600&amp;display=swap">
 <link rel="stylesheet" href="assets/css/bamboo.css">
 <script>document.documentElement.className="js"</script>
 </head>
 <body data-l="zh" data-t="day">
-<nav>
+<nav aria-label="主要導覽 Main navigation">
  <a class="brand" href="#home"><img src="assets/images/bamboo/logo.png" alt="">Bamboo</a>
  <span id="navlinks"></span>
  <button id="theme" type="button" aria-label="切換白天／夜晚 Switch day / night">
@@ -47,7 +50,18 @@
  </div>
 </header>
 
-<main id="menu"></main>
+<main id="menu-wrap" aria-label="Bamboo menu">
+ <div class="menu-tools" id="menu-tools">
+  <label class="menu-search" for="menu-search">
+   <span class="zh">尋找飲品或食物</span><span class="en">Find a drink or dish</span>
+   <input id="menu-search" type="search" autocomplete="off" placeholder="搜尋品名、原料或風味…" aria-describedby="search-hint">
+  </label>
+  <button id="clear-search" type="button" hidden><span class="zh">清除</span><span class="en">Clear</span></button>
+  <p id="search-hint" class="search-hint" aria-live="polite"></p>
+ </div>
+ <div id="menu"></div>
+ <p id="no-results" class="no-results" aria-live="polite" hidden><span class="zh">找不到符合的品項，試試其他關鍵字。</span><span class="en">No matching items. Try another keyword.</span></p>
+</main>
 
 <section class="sec rv" id="reserve">
  <h2><span class="zh">訂位</span><span class="en">Reservations</span></h2>
