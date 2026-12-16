@@ -36,12 +36,28 @@ async function mac(p: Record<string, string>) { // 綠界 CheckMacValue（SHA256
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, x-admin-secret", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
 
-async function mail(to: string, subject: string, html: string) {
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${E("RESEND_API_KEY")}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: E("MAIL_FROM"), to, subject, html }),
-  });
+// 寄信：優先用 Resend；沒設定的話用 Google 轉寄（MAIL_WEBHOOK_URL）。回傳空字串＝成功，否則是失敗原因
+async function mail(to: string, subject: string, html: string): Promise<string> {
+  let err = "";
+  try {
+    if (E("RESEND_API_KEY")) {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${E("RESEND_API_KEY")}`, "content-type": "application/json" },
+        body: JSON.stringify({ from: E("MAIL_FROM") || "Bamboo <onboarding@resend.dev>", to, subject, html }),
+      });
+      if (!r.ok) err = `Resend 錯誤 ${r.status}：` + (await r.text()).slice(0, 200);
+    } else if (E("MAIL_WEBHOOK_URL")) {
+      const r = await fetch(E("MAIL_WEBHOOK_URL"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ secret: E("MAIL_WEBHOOK_SECRET"), to, subject, html }) });
+      const t = (await r.text()).trim();
+      if (t !== "ok") err = "寄信服務回應：" + t.slice(0, 200);
+    } else err = "尚未設定寄信服務（RESEND_API_KEY 或 MAIL_WEBHOOK_URL）";
+  } catch (e) { err = "寄信失敗：" + String(e).slice(0, 200); }
+  if (err) console.error(err);
+  return err;
+}
+async function notifyOwner(subject: string, html: string) { // 通知店家自己：設定 OWNER_EMAIL 後，新訂位、待核對匯款、刷卡入帳都會寄給你
+  const to = E("OWNER_EMAIL"); if (to) await mail(to, "[Bamboo] " + subject, html);
 }
 const info = (r: any) => `<p>日期：${r.date}　時間：${label(r)}　人數：${r.party}<br>訂金：$${r.deposit}　訂金編號：<b>${r.code}</b></p>`;
 const foot = "<p>Bamboo Coffee &amp; Cocktails</p>";
@@ -68,6 +84,7 @@ Deno.serve(async (req) => {
     if (error) return json({ error: "建立訂位失敗，請再試一次" }, 500);
     await mail(row.email, "Bamboo 訂位：請完成訂金付款",
       `<p>${esc(row.name)} 您好，您的訂位已暫時保留 ${CFG.holdMinutes} 分鐘。</p>${info(row)}<p>匯款帳號：${CFG.bank}<br>請到 <a href="${E("SITE_URL")}/?code=${code}">這個頁面</a> 選擇信用卡付款，或轉帳後填寫帳號後五碼。付款確認後會寄出訂位成功通知。</p>${foot}`);
+    await notifyOwner("新訂位（待付款）", `<p>${esc(row.name)}　${esc(row.phone)}</p>${info(row)}`);
     return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
   }
 
@@ -96,6 +113,7 @@ Deno.serve(async (req) => {
     if ((await mac(p)) !== p.CheckMacValue) return new Response("0|bad mac", { status: 400 });
     if (p.RtnCode === "1") {
       const { data: r } = await sb.from("reservations").update({ status: "paid", pay_method: "card" }).eq("trade_no", p.MerchantTradeNo).in("status", ["pending", "reported"]).select().maybeSingle();
+      if (r) await notifyOwner("刷卡訂金已收", `<p>${esc(r.name)}　${esc(r.phone)}</p>${info(r)}`);
       if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
     }
     return new Response("1|OK");
@@ -109,8 +127,10 @@ Deno.serve(async (req) => {
   if (path.endsWith("/notice")) {
     const b = await req.json();
     if (!/^\d{5}$/.test(b.last5 ?? "")) return json({ error: "請填寫 5 位數字" }, 400);
-    const { data } = await sb.from("reservations").update({ last5: b.last5, status: "reported" }).eq("code", String(b.code).toUpperCase()).in("status", ["pending", "reported"]).select("code");
-    return data?.length ? json({ ok: true }) : json({ error: "找不到可更新的訂位（可能已逾時或已確認）" }, 404);
+    const { data } = await sb.from("reservations").update({ last5: b.last5, status: "reported" }).eq("code", String(b.code).toUpperCase()).in("status", ["pending", "reported"]).select();
+    if (!data?.length) return json({ error: "找不到可更新的訂位（可能已逾時或已確認）" }, 404);
+    await notifyOwner("匯款待核對", `<p>客人填了帳號後五碼 <b>${esc(b.last5)}</b>。請對照銀行入帳，再到後台按「確認收款」。</p><p>${esc(data[0].name)}　${esc(data[0].phone)}</p>${info(data[0])}`);
+    return json({ ok: true });
   }
 
   if (path.endsWith("/admin")) {
@@ -130,6 +150,12 @@ Deno.serve(async (req) => {
       const { data: r } = await sb.from("reservations").update({ status: "paid" }).eq("id", b.id).in("status", ["pending", "reported"]).select().maybeSingle();
       if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
       return json({ ok: !!r });
+    }
+    if (b.action === "testMail") {
+      const to = E("OWNER_EMAIL");
+      if (!to) return json({ error: "還沒設定 OWNER_EMAIL" }, 400);
+      const r = await mail(to, "Bamboo 測試信", "<p>如果你收到這封信，表示寄信設定正確。</p>");
+      return r ? json({ error: r }, 500) : json({ ok: true });
     }
     if (b.action === "setClosures") {
       const re = /^\d{4}-\d\d-\d\d$/;

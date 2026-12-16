@@ -87,3 +87,9 @@ $("cSave").onclick = async () => {
   try { await call({action: "setClosures", weekdays: CL.weekdays, dates: CL.dates}); $("msg").textContent = "公休設定已儲存（需要先輸入後台密碼）"; $("msg").style.color = "#2d6a3e"; }
   catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
 };
+
+// 寄一封測試信到 OWNER_EMAIL，確認寄信設定正確
+$("mailTest").onclick = async () => {
+  try { await call({action: "testMail"}); $("msg").textContent = "測試信已寄出，請查收（也看一下垃圾信匣）"; $("msg").style.color = "#2d6a3e"; }
+  catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
+};
