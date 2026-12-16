@@ -80,3 +80,22 @@ Settings → Pages 設定 main 分支、/(root)。
   4. Gmail 每天可寄的信有上限，一般小店夠用，實際數字以 Google 為準。
 
 不管哪個方案，再加上 `OWNER_EMAIL`（你要收通知的信箱）。設好後到後台按「寄測試信」確認。
+
+
+## 白天線上點餐（新增）
+- 客人入口：`/order/`；僅列出手沖／橄欖油咖啡、茶、白天輕食甜點。夜間調酒、白天咖啡調酒、脫醇酒不在點餐清單。
+- 目前支援內用（需填桌號）與外帶；不收線上款，送單後由店家確認並於現場結帳。
+- 上線前先在 Supabase SQL Editor 執行更新後的 `supabase/schema.sql`，再重新部署 `supabase/functions/api/index.ts`。`order/config.js` 的 API URL 需確認為正式專案網址。
+- 訂單會寫入 `orders` 資料表並寄通知至 `OWNER_EMAIL`。目前尚未在店員後台加入訂單管理列表；正式營運前應先完成管理端接單、狀態更新及測試。
+- 菜單售價在前端顯示，後端另有白名單重新計價；修改可點餐品項或價格時，必須同步修改 `order/app.js`（資料來自菜單）及 `supabase/functions/api/index.ts` 的 catalog。
+
+## 安全注意事項（重要）
+目前專案不是可宣稱高安全等級的正式商用系統。GitHub Pages 是公開靜態網站；Supabase Edge Function 使用 service role 存取資料庫，該金鑰不得出現在前端。現有管理端以單一 `ADMIN_SECRET` 作為共用密碼，沒有多因素驗證、個人帳號／角色、登入節流或完整稽核軌跡；CORS 目前採寬鬆設定，亦不等同於存取控制。正式營運前應改為 Supabase Auth + MFA、最小權限 RLS、伺服器端角色檢查、登入／訂單 API rate limit、敏感操作稽核、備份與金鑰輪替，並限制管理介面存取。切勿把 `service_role`、綠界金鑰或管理密碼提交到 GitHub。
+
+
+## 白天訂單工作台（新增）
+- 店員與店內平板／電腦共用入口：`/staff/`。畫面每 8 秒向後端同步進行中訂單，可接單、開始製作、標記可取餐、完成或取消。
+- 後端使用既有 `/admin` 管理端點及 `ADMIN_SECRET`；目前是過渡版共用密碼，不具備個人帳號、MFA、細緻角色權限或完整稽核紀錄。正式營運前必須改為 Supabase Auth + MFA／角色授權，並加入 API rate limit。
+- 部署時需重新部署 `supabase/functions/api/index.ts`，並執行更新後的 `supabase/schema.sql`（新增訂單索引）。
+- 工作台以瀏覽器 `sessionStorage` 暫存密碼，關閉分頁後清除；請勿在公用裝置勾選瀏覽器密碼儲存。
+- 目前不會自動同步 iCHEF，也不處理發票、付款、庫存、桌位及 POS 日結。不要在完成 POS／金流／發票／會計流程驗證前停用 iCHEF。

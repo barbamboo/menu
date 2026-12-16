@@ -52,6 +52,7 @@ function renderNav() {
 function setTheme(next, first) {
   if (next === theme) return;
   theme = next; body.dataset.t = next; if (typeof filterMenu === "function") filterMenu();
+  const orderCta = $("day-order-cta"); if (orderCta) orderCta.hidden = next !== "day";
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === next)));
   renderNav();
   // 日月永遠由東（左）往西（右）走：日落時月亮從東邊升起，天亮時太陽從東邊升起

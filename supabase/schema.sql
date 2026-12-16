@@ -23,3 +23,24 @@ create table settings (key text primary key, value jsonb not null);
 alter table settings enable row level security;
 grant select, insert, update, delete on table settings to service_role;
 insert into settings (key, value) values ('closures', '{"weekdays":[1],"dates":[]}') on conflict do nothing;
+
+
+-- 白天線上點餐：僅允許伺服器 Edge Function 透過 service_role 存取
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  order_no text unique not null,
+  customer_name text not null, phone text not null,
+  fulfillment text not null check (fulfillment in ('dinein','takeaway')),
+  table_no text, note text,
+  items jsonb not null, total int not null check (total >= 0),
+  status text not null default 'new' check (status in ('new','accepted','preparing','ready','completed','cancelled')),
+  created_at timestamptz not null default now()
+);
+alter table public.orders enable row level security;
+revoke all on public.orders from anon, authenticated;
+grant select, insert, update, delete on public.orders to service_role;
+
+
+-- 訂單工作台效能索引（重複執行安全）
+create index if not exists orders_created_at_idx on public.orders (created_at desc);
+create index if not exists orders_status_created_at_idx on public.orders (status, created_at desc);

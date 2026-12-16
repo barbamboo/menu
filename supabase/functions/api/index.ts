@@ -88,6 +88,29 @@ Deno.serve(async (req) => {
     return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
   }
 
+  if (path.endsWith("/orders") && req.method === "POST") {
+    const b = await req.json();
+    const catalog: Record<string, {name:string; price:number}> = {
+      "coffee-0": {name:"衣索比亞 切爾巴 耶加雪菲 TOP G1 日曬",price:180},
+      "coffee-1": {name:"哥斯大黎加 塔拉珠 卡圖艾 黑蜜處理",price:180},
+      "coffee-2": {name:"特級初榨橄欖油咖啡",price:240},
+      "tea-3": {name:"舒緩茶",price:160}, "tea-4": {name:"紅龍茶",price:160}, "tea-5": {name:"梔子綠茶",price:160},
+      "food-6": {name:"墨西哥捲餅（鮪魚）",price:90}, "food-7": {name:"鴨胸烤土司",price:80},
+      "food-8": {name:"煙燻巴斯克乳酪蛋糕",price:120},
+      "food-9": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-10": {name:"烤燕麥",price:140}
+    };
+    if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !String(b.table_no ?? "").trim())) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
+    if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 20) return json({error:"訂單品項格式錯誤"},400);
+    const lines: {name:string;quantity:number;price:number}[] = []; let total = 0;
+    for (const line of b.items) { const p = catalog[String(line.id)]; const q = Number(line.quantity); if (!p || !Number.isInteger(q) || q < 1 || q > 20) return json({error:"包含無效品項或數量"},400); const lineTotal = line.id === "food-8" ? Math.floor(q/2)*200 + (q%2)*120 : p.price*q; lines.push({name:p.name,quantity:q,price:lineTotal}); total += lineTotal; }
+    if (total > 20000) return json({error:"單筆訂單金額超過上限"},400);
+    const orderNo = "D" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0,4).toUpperCase();
+    const row = {order_no:orderNo,customer_name:String(b.name).trim(),phone:String(b.phone).trim(),fulfillment:b.fulfillment,table_no:String(b.table_no ?? "").slice(0,10),note:String(b.note ?? "").slice(0,300),items:lines,total};
+    const {error} = await sb.from("orders").insert(row); if (error) { console.error(error); return json({error:"訂單暫時無法建立，請稍後再試"},500); }
+    await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price*x.quantity}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
+    return json({ok:true,order_no:orderNo,total});
+  }
+
   if (path.endsWith("/config")) return json(await closures()); // 訂位頁用：讀取公休日
 
   if (path.endsWith("/pay")) { // 信用卡：產生綠界付款表單
@@ -150,6 +173,29 @@ Deno.serve(async (req) => {
       const { data: r } = await sb.from("reservations").update({ status: "paid" }).eq("id", b.id).in("status", ["pending", "reported"]).select().maybeSingle();
       if (r) await mail(r.email, "Bamboo 訂位成功", `<p>${esc(r.name)} 您好，已收到訂金，您的訂位成立。</p>${info(r)}<p>到店結帳時請告知訂金編號，訂金將折抵消費。</p>${foot}`);
       return json({ ok: !!r });
+    }
+    // 白天線上訂單管理：店員後台與店內平板共用同一組即時看板
+    if (b.action === "orderList") {
+      const allowed = ["new", "accepted", "preparing", "ready", "completed", "cancelled"];
+      const status = allowed.includes(String(b.status)) ? String(b.status) : "active";
+      let q = sb.from("orders").select("id,order_no,customer_name,phone,fulfillment,table_no,note,items,total,status,created_at");
+      if (status === "active") q = q.in("status", ["new", "accepted", "preparing", "ready"]);
+      else if (status !== "all") q = q.eq("status", status);
+      const { data, error } = await q.order("created_at", { ascending: false }).limit(150);
+      if (error) return json({ error: "讀取訂單失敗" }, 500);
+      return json({ rows: data ?? [], server_time: new Date().toISOString() });
+    }
+    if (b.action === "orderUpdate") {
+      const transitions: Record<string, string[]> = {
+        accepted: ["new"], preparing: ["accepted"], ready: ["preparing"],
+        completed: ["ready", "accepted", "preparing"], cancelled: ["new", "accepted", "preparing", "ready"]
+      };
+      const next = String(b.status ?? "");
+      if (!transitions[next] || typeof b.id !== "string") return json({ error: "無效的訂單狀態" }, 400);
+      const { data, error } = await sb.from("orders").update({ status: next }).eq("id", b.id).in("status", transitions[next]).select("id,order_no,status").maybeSingle();
+      if (error) return json({ error: "更新訂單失敗" }, 500);
+      if (!data) return json({ error: "訂單狀態已變更，請重新整理" }, 409);
+      return json({ ok: true, order: data });
     }
     if (b.action === "testMail") {
       const to = E("OWNER_EMAIL");
