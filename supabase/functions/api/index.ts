@@ -61,12 +61,162 @@ async function notifyOwner(subject: string, html: string) { // 通知店家自�
 }
 const info = (r: any) => `<p>日期：${r.date}　時間：${label(r)}　人數：${r.party}<br>訂金：$${r.deposit}　訂金編號：<b>${r.code}</b></p>`;
 const foot = "<p>Bamboo Coffee &amp; Cocktails</p>";
+// ===== LINE 群組訂單通知 =====
+async function verifyLineSignature(
+  body: string,
+  signature: string,
+  secret: string
+): Promise<boolean> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(body)
+  );
+
+  const expected = btoa(
+    String.fromCharCode(...new Uint8Array(digest))
+  );
+
+  return expected === signature;
+}
+
+async function pushLineOrder(order: any): Promise<void> {
+  try {
+    const token = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN");
+
+    if (!token) {
+      console.error("LINE 未設定 Access Token");
+      return;
+    }
+
+    const { data: setting, error } = await sb
+      .from("settings")
+      .select("value")
+      .eq("key", "line_group_id")
+      .maybeSingle();
+
+    if (error || !setting?.value?.id) {
+      console.error("尚未取得 LINE 群組 ID", error ?? "");
+      return;
+    }
+
+    const time = new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(new Date(order.created_at));
+
+    const fulfillment = order.fulfillment === "dinein"
+      ? `內用｜${order.table_no}`
+      : "外帶";
+
+    const items = order.items
+      .map((item: any) => `${item.name} × ${item.quantity}`)
+      .join("\n");
+
+    const note = order.note
+      ? `\n備註：${order.note}`
+      : "";
+
+    const message = [
+      `${time}｜${order.customer_name}`,
+      fulfillment,
+      "",
+      items,
+      `總計：$${Number(order.total).toLocaleString("zh-TW")}${note}`
+    ].join("\n").slice(0, 5000);
+
+    const response = await fetch(
+      "https://api.line.me/v2/bot/message/push",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          to: setting.value.id,
+          messages: [
+            { type: "text", text: message }
+          ]
+        })
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        "LINE 推播失敗：",
+        response.status,
+        await response.text()
+      );
+    }
+
+  } catch (error) {
+    console.error("LINE 推播錯誤：", String(error));
+  }
+}
+// ===== LINE 群組訂單通知結束 =====
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const url = new URL(req.url), path = url.pathname;
+// LINE Webhook
+if (path.endsWith("/line-webhook") && req.method === "POST") {
+  const body = await req.text();
+  const signature = req.headers.get("x-line-signature") ?? "";
+  const secret = Deno.env.get("LINE_CHANNEL_SECRET");
 
+  if (
+    !secret ||
+    !signature ||
+    !(await verifyLineSignature(body, signature, secret))
+  ) {
+    return new Response("Invalid signature", { status: 401 });
+  }
+
+  let payload: any;
+
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    return new Response("Bad Request", { status: 400 });
+  }
+
+  for (const event of (
+    Array.isArray(payload.events) ? payload.events : []
+  )) {
+    const groupId =
+      event?.source?.type === "group"
+        ? event.source.groupId
+        : null;
+
+    if (groupId) {
+      const { error } = await sb.from("settings").upsert({
+        key: "line_group_id",
+        value: {
+          id: groupId,
+          updated_at: new Date().toISOString()
+        }
+      });
+
+      if (error) {
+        console.error("儲存 LINE 群組 ID 失敗：", error);
+      }
+    }
+  }
+
+  return new Response("OK", { status: 200 });
+}
   if (path.endsWith("/create")) {
     const b = await req.json(), party = Number(b.party);
     if (!/^\d{4}-\d\d-\d\d$/.test(b.date ?? "") || !validSlot(b.time ?? "") || !b.name || !b.phone || !/^\S+@\S+$/.test(b.email ?? "") || !(party >= 1 && party <= CFG.maxParty))
@@ -108,7 +258,23 @@ Deno.serve(async (req) => {
     if (total > 20000) return json({error:"單筆訂單金額超過上限"},400);
     const orderNo = "D" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0,4).toUpperCase();
     const row = {order_no:orderNo,customer_name:String(b.name).trim(),phone:String(b.phone).trim(),fulfillment:b.fulfillment,table_no:String(b.table_no ?? "").slice(0,10),note:String(b.note ?? "").slice(0,300),items:lines,total};
-    const {error} = await sb.from("orders").insert(row); if (error) { console.error(error); return json({error:"訂單暫時無法建立，請稍後再試"},500); }
+    const {data: createdOrder, error} = await sb
+  .from("orders")
+  .insert(row)
+  .select("created_at")
+  .single();
+
+if (error) {
+  console.error(error);
+  return json({
+    error:"訂單暫時無法建立，請稍後再試"
+  },500);
+}
+
+await pushLineOrder({
+  ...row,
+  created_at: createdOrder.created_at
+});
     await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
     return json({ok:true,order_no:orderNo,total});
   }
