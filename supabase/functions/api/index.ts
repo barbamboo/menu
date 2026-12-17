@@ -99,9 +99,9 @@ Deno.serve(async (req) => {
       "food-8": {name:"煙燻巴斯克乳酪蛋糕",price:120},
       "raw-cheesecake-earl": {name:"生乳酪蛋糕（伯爵）",price:140},
       "raw-cheesecake-oreo": {name:"生乳酪蛋糕（Oreo）",price:130},
-      "food-9": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-10": {name:"烤燕麥",price:140}
+      "food-10": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-11": {name:"烤燕麥",price:140}
     };
-    if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !String(b.table_no ?? "").trim())) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
+    if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !["B1","B2","B3","B4","B5","B6","B7","A1","A2","A3","A4"].includes(String(b.table_no ?? "")))) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
     if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 20) return json({error:"訂單品項格式錯誤"},400);
     const lines: {name:string;quantity:number;price:number}[] = []; let total = 0;
     for (const line of b.items) { const p = catalog[String(line.id)]; const q = Number(line.quantity); if (!p || !Number.isInteger(q) || q < 1 || q > 20) return json({error:"包含無效品項或數量"},400); const lineTotal = p.price*q; lines.push({name:p.name,quantity:q,price:lineTotal}); total += lineTotal; }

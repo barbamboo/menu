@@ -4,7 +4,22 @@
 // 小工具：it＝一般品項（中文名、英文名、成分、價格）；sig＝特調（含故事）；fd＝餐點（含說明）
 const it = (zh, en, ing, price) => ({ name: [zh, en], price, desc: [ing, ing] });
 const sig = (zh, en, ing, story) => ({ name: [zh, en], price: "$380", desc: [ing, ing], tag: [story, signatureStoriesEn[zh] || story] });
-const fd = (zh, en, price, text) => ({ name: [zh, en], price, desc: [text, text] });
+const foodDescriptionsEn = {
+  "9 吋披薩起司四重奏": "Four distinctive cheeses melt together over a freshly baked, golden-crisp crust. Rich, layered, and full of comforting cheese flavor.",
+  "煙燻鴨胸盤": "Cherrywood-smoked duck breast, slowly cooked to preserve its juices and delicate smoky aroma. Crisp on the outside, tender within, and sliced to showcase its rich texture.",
+  "墨西哥玉米片": "Crispy tortilla chips topped with melted cheese, jalapeños, and our house salsa. A savory, tangy classic made for sharing.",
+  "焗烤洋菇佐香酥吐司": "Juicy mushrooms baked under a rich, creamy cheese topping until golden and bubbling. Served with toasted bread to soak up every bit of flavor.",
+  "鮮蝦時蔬冷盤": "Sweet, tender shrimp served with seasonal vegetables and a refreshing house dressing — a light, crisp starter.",
+  "酥炸金黃脆薯": "Golden fries with a crisp exterior and fluffy center, seasoned with salt, black pepper, and Italian herbs. Best enjoyed hot.",
+  "炸物拼盤": "A generous platter of golden fries, crispy chicken bites, and cheese sticks — perfect for sharing.",
+  "煙燻鴨胸黃金吐司佐香草醬": "Smoky duck breast and house herb sauce on crisp golden toast. A savory bite-sized favorite.",
+  "番茄海鮮湯": "A slow-simmered tomato and herb broth, enriched with the natural sweetness of shrimp and shellfish, finished with fresh basil and black pepper.",
+  "薑絲蛤蜊湯": "Fresh clams simmered with delicate ginger strips and basil. Warm, clean, and full of natural briny flavor.",
+  "酒客肉類拼盤": "A selection of grilled meats and vegetables, including beef, pork, chicken, zucchini, and tofu.",
+  "深夜下酒拼盤": "A late-night assortment of grilled beef, chicken, pork skin, tofu, and classic Taiwanese bar bites.",
+  "微醺小酌拼盤": "A sharing platter of zucchini, green beans, sticky rice sausage, fish balls, tofu skin, and other Taiwanese favorites."
+};
+const fd = (zh, en, price, text) => ({ name: [zh, en], price, desc: [text, foodDescriptionsEn[zh] || "A house-made dish, prepared fresh and served to share."] });
 const signatureStoriesEn = {
   "鎖春愁": "Inspired by the first warmth of spring: delicate botanicals and a lingering floral finish, with a quiet sense of longing.",
   "仲夏夢": "A midsummer reverie of watermelon and tea, carried by a gentle breeze and a cool, lingering finish.",
@@ -15,6 +30,10 @@ const signatureStoriesEn = {
   "安和橋": "Aged banana rum brings the passage of time; chestnut whiskey adds a steady, resonant depth, while jasmine tea leaves a delicate floral finish. A drink about memory, change, and the stories we carry.",
   "魯冰花": "Inspired by the film The Dull-Ice Flower and the quiet beauty of roadside magnolias. Papaya, gin, and magnolia come together in a gentle tribute to lives that bloom without asking to be seen.",
   "後世人再會": "Inspired by a song of waiting and farewell. Cherry, Aperol, and cranberry create a vivid sweetness, followed by a brief spark of Tabasco — like words left unsaid.",
+  "海邊的海明威": "A coastal take on the Daiquiri. White rum, cucumber, passion fruit, sea salt, and tonic evoke Hemingway’s life by the sea: crisp, bracing, and quietly introspective.",
+  "安和橋": "A drink about memory and change. Aged banana rum brings the passage of time; chestnut-infused whiskey adds depth, while jasmine tea leaves a quiet floral finish. May it bring to mind a story of your own.",
+  "魯冰花": "Inspired by the film The Dull-Ice Flower and the magnolia sellers found at roadside intersections. This drink is a quiet tribute to lives that bloom without asking to be seen.",
+  "後世人再會": "Inspired by a song of waiting, longing, and farewell. Cherry, Aperol, and cranberry bring a vivid sweetness, while a touch of Tabasco leaves a fleeting spark — like words never spoken.",
   "海邊的海明威": "A coastal take on the Daiquiri. White rum, cucumber, passion fruit, sea salt, and tonic evoke Hemingway’s life by the sea: crisp, bracing, and quietly introspective."
 };
 
