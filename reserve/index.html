@@ -9,7 +9,6 @@
 <p class="hint c">週一公休｜12:00–19:00 咖啡｜20:00–02:00 調酒</p>
 
 <section id="s1">
-<div class="box"><b id="dep"></b><br>匯款資訊：<b id="bankTop"></b><br><span class="hint">可用信用卡付款，或轉帳後填寫帳號後五碼。</span></div>
 <div class="cap">日期</div>
 <div class="cal" id="cal"></div>
 <input type="hidden" id="d">
@@ -24,7 +23,8 @@
 <p class="hint c" id="pick"></p>
 <label>姓名<input id="name" autocomplete="name"></label>
 <label>手機<input id="phone" type="tel" autocomplete="tel"></label>
-<label>Email（確認與提醒信會寄到這裡）<input id="email" type="email" autocomplete="email"></label>
+<label>Email（訂位通知會寄到這裡）<input id="email" type="email" autocomplete="email" required></label>
+<div class="box reserve-payment-info" aria-live="polite"><p><strong>訂金與折抵</strong><br><b id="dep"></b></p><p><strong>銀行匯款資訊</strong><br><b id="bankTop"></b></p><span class="hint">訂金於到店消費時全額折抵。送出訂位後，請依下一步指示完成轉帳並填寫帳號後五碼。</span></div>
 <button id="go">送出訂位</button>
 </section>
 

@@ -97,17 +97,19 @@ Deno.serve(async (req) => {
       "tea-3": {name:"舒緩茶",price:160}, "tea-4": {name:"紅龍茶",price:160}, "tea-5": {name:"梔子綠茶",price:160},
       "food-6": {name:"墨西哥捲餅（鮪魚）",price:90}, "food-7": {name:"鴨胸烤土司",price:80},
       "food-8": {name:"煙燻巴斯克乳酪蛋糕",price:120},
+      "raw-cheesecake-earl": {name:"生乳酪蛋糕（伯爵）",price:140},
+      "raw-cheesecake-oreo": {name:"生乳酪蛋糕（Oreo）",price:130},
       "food-9": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-10": {name:"烤燕麥",price:140}
     };
     if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !String(b.table_no ?? "").trim())) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
     if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 20) return json({error:"訂單品項格式錯誤"},400);
     const lines: {name:string;quantity:number;price:number}[] = []; let total = 0;
-    for (const line of b.items) { const p = catalog[String(line.id)]; const q = Number(line.quantity); if (!p || !Number.isInteger(q) || q < 1 || q > 20) return json({error:"包含無效品項或數量"},400); const lineTotal = line.id === "food-8" ? Math.floor(q/2)*200 + (q%2)*120 : p.price*q; lines.push({name:p.name,quantity:q,price:lineTotal}); total += lineTotal; }
+    for (const line of b.items) { const p = catalog[String(line.id)]; const q = Number(line.quantity); if (!p || !Number.isInteger(q) || q < 1 || q > 20) return json({error:"包含無效品項或數量"},400); const lineTotal = p.price*q; lines.push({name:p.name,quantity:q,price:lineTotal}); total += lineTotal; }
     if (total > 20000) return json({error:"單筆訂單金額超過上限"},400);
     const orderNo = "D" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0,4).toUpperCase();
     const row = {order_no:orderNo,customer_name:String(b.name).trim(),phone:String(b.phone).trim(),fulfillment:b.fulfillment,table_no:String(b.table_no ?? "").slice(0,10),note:String(b.note ?? "").slice(0,300),items:lines,total};
     const {error} = await sb.from("orders").insert(row); if (error) { console.error(error); return json({error:"訂單暫時無法建立，請稍後再試"},500); }
-    await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price*x.quantity}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
+    await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
     return json({ok:true,order_no:orderNo,total});
   }
 

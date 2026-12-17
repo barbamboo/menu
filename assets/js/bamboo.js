@@ -1,7 +1,7 @@
 // 讀取 bamboo-menu.js 產生菜單與導覽列；白天／夜晚切換（日月東昇西落）、語言切換、訂位按鈕。
 const $ = id => document.getElementById(id);
 const t = a => `<span class="zh">${a[0]}</span><span class="en">${a[1]}</span>`;
-const item = i => `<article class="item" data-search="${[...(i.name||[]), ...(i.desc||[]), ...(i.tag||[]), i.price||""].join(" ").replace(/"/g,"&quot;").toLowerCase()}"><h3>${t(i.name)}${i.soon ? `<span class="soon">${t(["即將推出", "Coming soon"])}</span>` : ""}</h3>` +
+const item = i => `<article class="item"><h3>${t(i.name)}${i.soon ? `<span class="soon">${t(["即將推出", "Coming soon"])}</span>` : ""}</h3>` +
   (i.price ? `<div class="p">${i.price}</div>` : "") + (i.desc ? `<div class="d">${t(i.desc)}</div>` : "") + (i.tag ? `<div class="t">${t(i.tag)}</div>` : "") + `</article>`;
 const head = s => `<h2>${t(s.title)}</h2>` + (s.sub ? `<p class="sub">${t(s.sub)}</p>` : `<div style="height:22px"></div>`);
 const grid = items => `<div class="items">${items.map(item).join("")}</div>`;
@@ -13,34 +13,6 @@ const secBody = s => (s.cols
   : head(s) + (s.spread ? spread(s) : grid(s.items))) + (s.note ? `<p class="snote">${t(s.note)}</p>` : "");
 $("menu").innerHTML = MENU.map(s => `<section class="sec rv" id="${s.id}" data-when="${s.when || "both"}">` + secBody(s) + `</section>`).join("");
 
-// ---- 即時搜尋：品名、原料、風味與價格 ----
-const searchInput = $("menu-search"), clearSearch = $("clear-search"), searchHint = $("search-hint"), noResults = $("no-results");
-function filterMenu() {
-  const q = searchInput.value.trim().toLocaleLowerCase();
-  let visible = 0;
-  document.querySelectorAll("#menu .sec").forEach(section => {
-    const items = [...section.querySelectorAll(".item")];
-    let sectionMatches = 0;
-    items.forEach(el => {
-      const match = !q || (el.dataset.search || "").includes(q);
-      el.hidden = !match;
-      if (match) sectionMatches++;
-    });
-    // 圖像菜單的文字版在 details 內，搜尋時自動展開
-    section.querySelectorAll("details").forEach(d => { if (q) d.open = true; });
-    const activeTheme = !section.dataset.when || section.dataset.when === "both" || section.dataset.when === body.dataset.t;
-    const show = activeTheme && (!q || sectionMatches > 0);
-    section.hidden = !show;
-    if (show) visible += sectionMatches;
-  });
-  clearSearch.hidden = !q;
-  noResults.hidden = !q || visible > 0;
-  searchHint.textContent = q ? (body.dataset.l === "en" ? `${visible} matching items` : `找到 ${visible} 個品項`) : (body.dataset.l === "en" ? "Search by name, ingredient, flavor or price." : "可搜尋品名、原料、風味或價格。");
-}
-searchInput.addEventListener("input", filterMenu);
-clearSearch.addEventListener("click", () => { searchInput.value = ""; filterMenu(); searchInput.focus(); });
-
-
 // ---- 白天／夜晚 ----
 const body = document.body, sun = $("sunArm"), moon = $("moonArm");
 const place = (el, a, anim) => { if (!anim) el.style.transition = "none"; el.style.setProperty("--a", a + "deg"); if (!anim) { void el.offsetWidth; el.style.transition = ""; } };
@@ -51,7 +23,7 @@ function renderNav() {
 }
 function setTheme(next, first) {
   if (next === theme) return;
-  theme = next; body.dataset.t = next; if (typeof filterMenu === "function") filterMenu();
+  theme = next; body.dataset.t = next;
   const orderCta = $("day-order-cta"); if (orderCta) orderCta.hidden = next !== "day";
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === next)));
   renderNav();
@@ -72,7 +44,7 @@ $("stars").innerHTML = Array.from({length: 70}, () => `<i style="left:${Math.ran
 
 // ---- 語言 ----
 let saved; try { saved = localStorage.getItem("bamboo-lang"); } catch (e) {}
-function setLang(l) { body.dataset.l = l; document.documentElement.lang = l === "en" ? "en" : "zh-Hant"; searchInput.placeholder = l === "en" ? "Search name, ingredient or flavor…" : "搜尋品名、原料或風味…"; try { localStorage.setItem("bamboo-lang", l); } catch (e) {} if (typeof filterMenu === "function") filterMenu(); }
+function setLang(l) { body.dataset.l = l; document.documentElement.lang = l === "en" ? "en" : "zh-Hant"; try { localStorage.setItem("bamboo-lang", l); } catch (e) {} }
 setLang(saved === "en" ? "en" : "zh");
 $("lang").onclick = () => setLang(body.dataset.l === "zh" ? "en" : "zh");
 

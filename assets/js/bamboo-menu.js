@@ -3,8 +3,20 @@
 // when："day" 只在白天模式顯示、"night" 只在夜晚模式顯示、不寫就是兩邊都顯示。
 // 小工具：it＝一般品項（中文名、英文名、成分、價格）；sig＝特調（含故事）；fd＝餐點（含說明）
 const it = (zh, en, ing, price) => ({ name: [zh, en], price, desc: [ing, ing] });
-const sig = (zh, en, ing, story) => ({ name: [zh, en], price: "$380", desc: [ing, ing], tag: [story, story] });
+const sig = (zh, en, ing, story) => ({ name: [zh, en], price: "$380", desc: [ing, ing], tag: [story, signatureStoriesEn[zh] || story] });
 const fd = (zh, en, price, text) => ({ name: [zh, en], price, desc: [text, text] });
+const signatureStoriesEn = {
+  "鎖春愁": "Inspired by the first warmth of spring: delicate botanicals and a lingering floral finish, with a quiet sense of longing.",
+  "仲夏夢": "A midsummer reverie of watermelon and tea, carried by a gentle breeze and a cool, lingering finish.",
+  "折秋思": "Toasted, nutty depth meets the mellow warmth of early autumn — contemplative, rounded, and quietly comforting.",
+  "度冬香": "A composed winter profile: layered tea and osmanthus fragrance, opening slowly into a warm, elegant finish.",
+  "蟬時雨": "Inspired by Shu-u, the summer cicada rain. A meeting of matcha, tea, and gin — gently bitter, aromatic, and fleeting.",
+  "撒旦的探戈": "Inspired by Sátántangó: a restless dance of rum, herbs, ginger, and a subtle touch of Sichuan pepper.",
+  "安和橋": "Aged banana rum brings the passage of time; chestnut whiskey adds a steady, resonant depth, while jasmine tea leaves a delicate floral finish. A drink about memory, change, and the stories we carry.",
+  "魯冰花": "Inspired by the film The Dull-Ice Flower and the quiet beauty of roadside magnolias. Papaya, gin, and magnolia come together in a gentle tribute to lives that bloom without asking to be seen.",
+  "後世人再會": "Inspired by a song of waiting and farewell. Cherry, Aperol, and cranberry create a vivid sweetness, followed by a brief spark of Tabasco — like words left unsaid.",
+  "海邊的海明威": "A coastal take on the Daiquiri. White rum, cucumber, passion fruit, sea salt, and tonic evoke Hemingway’s life by the sea: crisp, bracing, and quietly introspective."
+};
 
 const MENU = [
   { id: "cocktails", when: "day", nav: ["咖啡調酒", "Cocktails"],
@@ -61,7 +73,7 @@ const MENU = [
         { name: ["鴨胸烤土司", "Roasted Duck Breast Toast"], price: "$80" },
         { name: ["鹽酥牛", "Salt & Pepper Beef"], soon: true } ] },
       { title: ["甜點", "Desserts"], items: [
-        { name: ["煙燻巴斯克乳酪蛋糕", "Smoked Basque Cheesecake"], price: "$120", desc: ["一片 $120／兩片 $200", "1 slice $120 / 2 slices $200"] },
+        { name: ["煙燻巴斯克乳酪蛋糕", "Smoked Basque Cheesecake"], price: "$120", desc: ["單片 $120", "1 slice $120"] },
         { name: ["生乳酪蛋糕", "Raw Cheesecake"], price: "$130–140", desc: ["伯爵 $140／Oreo $130", "Earl Grey $140 / Oreo $130"] },
         { name: ["焦糖果子鬆餅佐冰淇淋", "Caramel Fruit Waffle with Ice Cream"], price: "$160" },
         { name: ["烤燕麥", "Baked Granola"], price: "$140" } ] }

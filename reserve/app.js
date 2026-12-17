@@ -23,7 +23,7 @@ function Wheel(el, onChange) {
     get: () => vals[idx]
   };
 }
-const upd = () => { $("dep").textContent = PER_PERSON ? `訂金每位 $${PER_PERSON}，${wP.get()} 位共 $${FLAT + PER_PERSON * wP.get()}，到店消費時折抵。` : `訂金 $${FLAT}，到店消費時折抵。`;
+const upd = () => { $("dep").textContent = PER_PERSON ? `訂金每位 $${PER_PERSON}，${wP.get()} 位共 $${FLAT + PER_PERSON * wP.get()}，到店消費時全額折抵。` : `訂金 $${FLAT}，到店消費時全額折抵。`;
   $("pick").textContent = `${wP.get()} 位　${pad(wH.get())}:${pad(wM.get())}${wH.get() < 6 ? "（隔日凌晨）" : ""}`; };
 const wP = Wheel($("wP"), upd), wM = Wheel($("wM"), upd);
 const wH = Wheel($("wH"), () => { fillMin(); upd(); });
