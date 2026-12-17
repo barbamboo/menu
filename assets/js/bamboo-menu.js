@@ -15,13 +15,13 @@ const foodDescriptionsEn = {
   "煙燻鴨胸黃金吐司佐香草醬": "Smoky duck breast and house herb sauce on crisp golden toast. A savory bite-sized favorite.",
   "番茄海鮮湯": "A slow-simmered tomato and herb broth, enriched with the natural sweetness of shrimp and shellfish, finished with fresh basil and black pepper.",
   "薑絲蛤蜊湯": "Fresh clams simmered with delicate ginger strips and basil. Warm, clean, and full of natural briny flavor.",
-  "酒客肉類拼盤": "A selection of grilled meats and vegetables, including beef, pork, chicken, zucchini, and tofu.",
-  "深夜下酒拼盤": "A late-night assortment of grilled beef, chicken, pork skin, tofu, and classic Taiwanese bar bites.",
-  "微醺小酌拼盤": "A sharing platter of zucchini, green beans, sticky rice sausage, fish balls, tofu skin, and other Taiwanese favorites."
+  "酒客肉類拼盤": "A generous selection of grilled favorites: beef rolls with pickled chili, beef short ribs, pork and scallion rolls, pork belly, chicken wings, cartilage, zucchini, and dried tofu.",
+  "深夜下酒拼盤": "A late-night assortment of beef rolls with pickled chili, beef short ribs, crispy chicken skin, chicken hearts, chicken thigh, chicken wings, tofu skin, and Taiwanese tempura.",
+  "微醺小酌拼盤": "A sharing platter of grilled zucchini and green beans, Taiwanese sticky rice sausage, cuttlefish balls, tofu skin, egg tofu, Taiwanese tempura, and dried tofu."
 };
 const fd = (zh, en, price, text) => ({ name: [zh, en], price, desc: [text, foodDescriptionsEn[zh] || "A house-made dish, prepared fresh and served to share."] });
 const signatureStoriesEn = {
-  "鎖春愁": "Inspired by the first warmth of spring: delicate botanicals and a lingering floral finish, with a quiet sense of longing.",
+  "鎖春愁": "A fruit-forward take on early spring, bright and juicy with a gentle sweetness and a crisp, lingering finish.",
   "仲夏夢": "A midsummer reverie of watermelon and tea, carried by a gentle breeze and a cool, lingering finish.",
   "折秋思": "Toasted, nutty depth meets the mellow warmth of early autumn — contemplative, rounded, and quietly comforting.",
   "度冬香": "A composed winter profile: layered tea and osmanthus fragrance, opening slowly into a warm, elegant finish.",
@@ -201,7 +201,7 @@ const MENU = [
     note: ["圖片僅供示意，手工製作會有些微差異。部分產品可能含有過敏原，點餐前請向服務人員確認。餐點無法客製化（例：無法提供無鹽薯條、墨西哥玉米片不要墨西哥…等要求）。",
            "Photos are for reference only; handmade dishes may vary slightly. Some dishes may contain allergens, so please check with our staff before ordering. Dishes cannot be customized (e.g. no-salt fries, or nachos without jalapeño)."] },
   { id: "skewer", when: "night", nav: ["串燒", "Skewers"],
-    title: ["Bamboo × 淺嚐串燒", "Bamboo × 淺嚐串燒"],
+    title: ["Bamboo × 淺嚐串燒", "Bamboo × Skewers"],
     items: [
       fd("酒客肉類拼盤", "The Drinker's Meat Board", "$500", "牛肉剝皮辣椒、牛肋條、豬肉蔥、三層豬、雞翅、三角軟骨、櫛瓜、豆干"),
       fd("深夜下酒拼盤", "Late-Night Bites Platter", "$420", "牛肉剝皮辣椒、牛肋條、雞皮、雞心、雞腿肉、雞翅、豆皮、甜不辣"),
