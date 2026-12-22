@@ -118,6 +118,7 @@ async function pushLineOrder(order: any): Promise<void> {
     const fulfillment = order.fulfillment === "dinein"
       ? `內用｜${order.table_no}`
       : "外帶";
+    const pickup = order.pickup_time ? `預計取餐：${order.pickup_time}` : "";
 
     const items = order.items
       .map((item: any) => `${item.name} × ${item.quantity}`)
@@ -128,8 +129,9 @@ async function pushLineOrder(order: any): Promise<void> {
       : "";
 
     const message = [
-      `${time}｜${order.customer_name}`,
+      `${time}｜${order.customer_name}｜${order.phone}`,
       fulfillment,
+      pickup,
       "",
       items,
       `總計：$${Number(order.total).toLocaleString("zh-TW")}${note}`
@@ -251,13 +253,13 @@ if (path.endsWith("/line-webhook") && req.method === "POST") {
       "raw-cheesecake-oreo": {name:"生乳酪蛋糕（Oreo）",price:130},
       "food-10": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-11": {name:"烤燕麥",price:140}
     };
-    if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !["B1","B2","B3","B4","B5","B6","B7","A1","A2","A3","A4"].includes(String(b.table_no ?? "")))) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
+    if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(b.pickup_time ?? "")) || String(b.pickup_time) < "12:00" || String(b.pickup_time) > "19:00" || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !["B1","B2","B3","B4","B5","B6","B7","A1","A2","A3","A4"].includes(String(b.table_no ?? "")))) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
     if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 20) return json({error:"訂單品項格式錯誤"},400);
     const lines: {name:string;quantity:number;price:number}[] = []; let total = 0;
     for (const line of b.items) { const p = catalog[String(line.id)]; const q = Number(line.quantity); if (!p || !Number.isInteger(q) || q < 1 || q > 20) return json({error:"包含無效品項或數量"},400); const lineTotal = p.price*q; lines.push({name:p.name,quantity:q,price:lineTotal}); total += lineTotal; }
     if (total > 20000) return json({error:"單筆訂單金額超過上限"},400);
     const orderNo = "D" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().slice(0,4).toUpperCase();
-    const row = {order_no:orderNo,customer_name:String(b.name).trim(),phone:String(b.phone).trim(),fulfillment:b.fulfillment,table_no:String(b.table_no ?? "").slice(0,10),note:String(b.note ?? "").slice(0,300),items:lines,total};
+    const row = {order_no:orderNo,customer_name:String(b.name).trim(),phone:String(b.phone).trim(),pickup_time:String(b.pickup_time),fulfillment:b.fulfillment,table_no:String(b.table_no ?? "").slice(0,10),note:String(b.note ?? "").slice(0,300),items:lines,total};
     const {data: createdOrder, error} = await sb
   .from("orders")
   .insert(row)
@@ -275,7 +277,7 @@ await pushLineOrder({
   ...row,
   created_at: createdOrder.created_at
 });
-    await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
+    await notifyOwner("白天新訂單 " + orderNo, `<p>${esc(row.customer_name)}　${esc(row.phone)}</p><p>預計取餐：${esc(row.pickup_time)}</p><p>${row.fulfillment === "dinein" ? "內用桌號：" + esc(row.table_no) : "外帶"}</p><ul>${lines.map(x=>`<li>${esc(x.name)} × ${x.quantity}　$${x.price}</li>`).join("")}</ul><p>總計：$${total}</p><p>備註：${esc(row.note)}</p>`);
     return json({ok:true,order_no:orderNo,total});
   }
 
@@ -346,7 +348,7 @@ await pushLineOrder({
     if (b.action === "orderList") {
       const allowed = ["new", "accepted", "preparing", "ready", "completed", "cancelled"];
       const status = allowed.includes(String(b.status)) ? String(b.status) : "active";
-      let q = sb.from("orders").select("id,order_no,customer_name,phone,fulfillment,table_no,note,items,total,status,created_at");
+      let q = sb.from("orders").select("id,order_no,customer_name,phone,pickup_time,fulfillment,table_no,note,items,total,status,created_at");
       if (status === "active") q = q.in("status", ["new", "accepted", "preparing", "ready"]);
       else if (status !== "all") q = q.eq("status", status);
       const { data, error } = await q.order("created_at", { ascending: false }).limit(150);

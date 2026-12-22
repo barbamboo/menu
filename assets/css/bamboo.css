@@ -162,3 +162,16 @@ nav .brand{font-size:24px;letter-spacing:.02em}
 .sec:nth-child(even){background:color-mix(in srgb,var(--card) 48%,transparent)}
 footer{border-top:1px solid var(--line);color:var(--mute);letter-spacing:.04em}
 @media(max-width:700px){.hero{min-height:82svh;padding-top:clamp(140px,19vh,190px)}.hero-logo{width:132px}.modes{flex-direction:column;align-items:center}.mode{width:min(88%,330px)}.sec{padding:36px 20px}.menu-tools{margin:0 14px}.item{padding:15px 3px}}
+
+
+/* Bamboo 2026-12-22: unified warm ivory paper palette */
+body, body[data-t="day"], body[data-t="night"]{--bg:#eee9dd;--ink:#38392f;--mute:#777565;--bronze:#786b45;--line:#d4cbb8;--card:#f7f4ec;color:var(--ink);background:var(--bg)}
+body[data-t="night"]{color:var(--ink)}
+.layer.day{background:linear-gradient(180deg,#e9e5d8 0%,#f5f1e8 48%,#eee9dd 100%)}
+.layer.night{background:linear-gradient(180deg,#e4e1d4 0%,#eeeadf 52%,#e9e4d8 100%)}
+body[data-t="night"] .bam{filter:sepia(.12) saturate(.82) brightness(.92)}
+body[data-t="night"] .stars{opacity:.08}
+body[data-t="night"] .stars i{background:#786b45}
+nav{background:color-mix(in srgb,#eee9dd 91%,transparent);border-bottom-color:#d4cbb8}
+.menu-tools{background:color-mix(in srgb,#eee9dd 96%,transparent)}
+.sec:nth-child(even){background:color-mix(in srgb,#f7f4ec 66%,transparent)}

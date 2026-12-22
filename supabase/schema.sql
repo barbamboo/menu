@@ -31,6 +31,7 @@ create table if not exists public.orders (
   order_no text unique not null,
   customer_name text not null, phone text not null,
   fulfillment text not null check (fulfillment in ('dinein','takeaway')),
+  pickup_time text,
   table_no text, note text,
   items jsonb not null, total int not null check (total >= 0),
   status text not null default 'new' check (status in ('new','accepted','preparing','ready','completed','cancelled')),
@@ -44,3 +45,6 @@ grant select, insert, update, delete on public.orders to service_role;
 -- 訂單工作台效能索引（重複執行安全）
 create index if not exists orders_created_at_idx on public.orders (created_at desc);
 create index if not exists orders_status_created_at_idx on public.orders (status, created_at desc);
+
+-- Existing installations: add pickup time without recreating orders.
+alter table public.orders add column if not exists pickup_time text;
