@@ -175,3 +175,23 @@ body[data-t="night"] .stars i{background:#786b45}
 nav{background:color-mix(in srgb,#eee9dd 91%,transparent);border-bottom-color:#d4cbb8}
 .menu-tools{background:color-mix(in srgb,#eee9dd 96%,transparent)}
 .sec:nth-child(even){background:color-mix(in srgb,#f7f4ec 66%,transparent)}
+
+
+/* Bamboo 2026-12-22b：竹影牆面當底色，光影鋪滿首頁上半部，左右竹子對調 */
+body,body[data-t="day"],body[data-t="night"]{--bg:#e6dacd;--card:#efe6db;--line:#cdbfae;--mute:#7a7060}
+.layer.day,.layer.night{background:linear-gradient(180deg,#e9dfd2 0%,#e6dacd 100%)}
+nav{background:color-mix(in srgb,#e6dacd 90%,transparent);border-bottom-color:#cdbfae}
+.menu-tools{background:color-mix(in srgb,#e6dacd 96%,transparent)}
+.sec:nth-child(even){background:color-mix(in srgb,#efe6db 66%,transparent)}
+/* 兩張竹影各鋪半個首頁：左邊是原方向、右邊鏡像，牆面在中間接起來，邊緣淡出到底色 */
+.bam{top:0;bottom:0;width:58%;height:100%;object-fit:cover;object-position:0 100%;
+ -webkit-mask-image:linear-gradient(to right,#000 55%,transparent 100%),linear-gradient(to bottom,#000 58%,transparent 100%);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(to right,#000 55%,transparent 100%),linear-gradient(to bottom,#000 58%,transparent 100%);
+ mask-composite:intersect}
+.bam.l{left:0;right:auto;transform:none}
+.bam.r{right:0;left:auto;transform:scaleX(-1)}
+body[data-t="night"] .bam{filter:none}
+/* 中間罩一層淡淡的牆色，讓標題和按鈕不被竹影干擾 */
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 46% 52% at 50% 46%,rgba(230,218,205,.78),rgba(230,218,205,.42) 58%,rgba(230,218,205,0) 100%)}
+.hero-in{z-index:2}
