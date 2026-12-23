@@ -240,9 +240,14 @@ if (path.endsWith("/line-webhook") && req.method === "POST") {
     return json({ code, deposit: row.deposit, bank: CFG.bank, date: row.date, time: label(row), party });
   }
 
+  if (path.endsWith("/menu-items") && req.method === "GET") { // 首頁與點餐頁讀取輕食／甜點品項（不含隱藏的）
+    const { data, error } = await sb.from("menu_items").select("id,category,name_zh,name_en,desc_zh,desc_en,price,status,sort").neq("status", "hidden").order("sort").order("name_zh");
+    return new Response(JSON.stringify({ items: error ? [] : (data ?? []) }), { headers: { ...cors, "content-type": "application/json", "cache-control": "public, max-age=30" } });
+  }
+
   if (path.endsWith("/orders") && req.method === "POST") {
     const b = await req.json();
-    const catalog: Record<string, {name:string; price:number}> = {
+    const legacy: Record<string, {name:string; price:number}> = {
       "coffee-0": {name:"衣索比亞 切爾巴 耶加雪菲 TOP G1 日曬",price:180},
       "coffee-1": {name:"哥斯大黎加 塔拉珠 卡圖艾 黑蜜處理",price:180},
       "coffee-2": {name:"特級初榨橄欖油咖啡",price:240},
@@ -253,6 +258,12 @@ if (path.endsWith("/line-webhook") && req.method === "POST") {
       "raw-cheesecake-oreo": {name:"生乳酪蛋糕（Oreo）",price:130},
       "food-10": {name:"焦糖果子鬆餅佐冰淇淋",price:160}, "food-11": {name:"烤燕麥",price:140}
     };
+    // 飲品固定在程式裡；輕食與甜點以後台品項表（menu_items）為準，表還沒建立或是空的才用上面的舊清單
+    const catalog: Record<string, {name:string; price:number}> = {};
+    for (const [k, v] of Object.entries(legacy)) if (k.startsWith("coffee-") || k.startsWith("tea-")) catalog[k] = v;
+    const { data: mi, error: miErr } = await sb.from("menu_items").select("id,name_zh,price,status");
+    if (!miErr && mi && mi.length) { for (const m of mi) if (m.status === "on") catalog[m.id] = { name: m.name_zh, price: m.price }; }
+    else for (const [k, v] of Object.entries(legacy)) if (!(k in catalog)) catalog[k] = v;
     if (!b.name || String(b.name).length > 40 || !/^09\d{8}$/.test(String(b.phone ?? "")) || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(b.pickup_time ?? "")) || String(b.pickup_time) < "12:00" || String(b.pickup_time) > "19:00" || !["dinein","takeaway"].includes(b.fulfillment) || (b.fulfillment === "dinein" && !["B1","B2","B3","B4","B5","B6","B7","A1","A2","A3","A4"].includes(String(b.table_no ?? "")))) return json({error:"請確認姓名、手機、取餐方式與桌號"},400);
     if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 20) return json({error:"訂單品項格式錯誤"},400);
     const lines: {name:string;quantity:number;price:number}[] = []; let total = 0;
@@ -366,6 +377,27 @@ await pushLineOrder({
       if (error) return json({ error: "更新訂單失敗" }, 500);
       if (!data) return json({ error: "訂單狀態已變更，請重新整理" }, 409);
       return json({ ok: true, order: data });
+    }
+    if (b.action === "menuList") { // 後台：讀取全部輕食／甜點品項（含隱藏的）
+      const { data, error } = await sb.from("menu_items").select("*").order("category").order("sort").order("name_zh");
+      return error ? json({ error: "讀取品項失敗：" + error.message }, 500) : json({ items: data ?? [] });
+    }
+    if (b.action === "menuSave") { // 後台：新增或修改一個品項
+      const m = b.item ?? {};
+      const price = Number(m.price), sort = Math.floor(Number(m.sort ?? 0));
+      const name_zh = String(m.name_zh ?? "").trim();
+      if (!name_zh || name_zh.length > 60) return json({ error: "請填寫品項名稱（60 字內）" }, 400);
+      if (!["food", "dessert"].includes(m.category)) return json({ error: "分類錯誤" }, 400);
+      if (!Number.isInteger(price) || price < 0 || price > 20000) return json({ error: "價格要是 0 到 20000 的整數" }, 400);
+      if (!["on", "soldout", "soon", "hidden"].includes(m.status)) return json({ error: "狀態錯誤" }, 400);
+      const id = /^[a-z0-9-]{1,40}$/.test(String(m.id ?? "")) ? String(m.id) : "m-" + crypto.randomUUID().slice(0, 8);
+      const row = { id, category: m.category, name_zh, name_en: String(m.name_en ?? "").trim().slice(0, 80), desc_zh: String(m.desc_zh ?? "").trim().slice(0, 200), desc_en: String(m.desc_en ?? "").trim().slice(0, 200), price, status: m.status, sort: Number.isFinite(sort) ? sort : 0, updated_at: new Date().toISOString() };
+      const { error } = await sb.from("menu_items").upsert(row);
+      return error ? json({ error: "儲存失敗：" + error.message }, 500) : json({ ok: true, id });
+    }
+    if (b.action === "menuDelete") {
+      const { error } = await sb.from("menu_items").delete().eq("id", String(b.id ?? ""));
+      return error ? json({ error: "刪除失敗" }, 500) : json({ ok: true });
     }
     if (b.action === "testMail") {
       const to = E("OWNER_EMAIL");

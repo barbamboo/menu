@@ -93,3 +93,34 @@ $("mailTest").onclick = async () => {
   try { await call({action: "testMail"}); $("msg").textContent = "測試信已寄出，請查收（也看一下垃圾信匣）"; $("msg").style.color = "#2d6a3e"; }
   catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
 };
+
+// ---- 輕食與甜點品項管理（同步到首頁菜單與白天線上點餐）----
+const CAT = {food: "輕食", dessert: "甜點"}, MST = {on: "供應中", soldout: "售完", soon: "即將推出", hidden: "隱藏"};
+function fld(tr, el) { const td = document.createElement("td"); td.appendChild(el); tr.appendChild(td); return el; }
+function inp(v, type, w) { const i = document.createElement("input"); i.type = type || "text"; i.value = v ?? ""; if (w) i.style.width = w; return i; }
+function sel(map, v) { const s = document.createElement("select"); for (const k in map) { const o = document.createElement("option"); o.value = k; o.textContent = map[k]; s.appendChild(o); } s.value = v; return s; }
+function itemRow(m) {
+  const tr = document.createElement("tr");
+  const cat = fld(tr, sel(CAT, m.category)), zh = fld(tr, inp(m.name_zh, "text", "11em")), en = fld(tr, inp(m.name_en, "text", "11em")),
+    dz = fld(tr, inp(m.desc_zh, "text", "11em")), de = fld(tr, inp(m.desc_en, "text", "11em")),
+    price = fld(tr, inp(m.price, "number", "5em")), st = fld(tr, sel(MST, m.status)), sort = fld(tr, inp(m.sort, "number", "4em"));
+  const td = document.createElement("td");
+  btn(td, "儲存", async () => {
+    try {
+      const r = await call({action: "menuSave", item: {id: m.id, category: cat.value, name_zh: zh.value, name_en: en.value, desc_zh: dz.value, desc_en: de.value, price: price.value, status: st.value, sort: sort.value}});
+      m.id = r.id; $("msg").textContent = "已儲存：" + zh.value; $("msg").style.color = "#2d6a3e";
+    } catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
+  });
+  btn(td, "刪除", async () => {
+    if (!confirm("確定刪除「" + (zh.value || "此品項") + "」？")) return;
+    try { if (m.id) await call({action: "menuDelete", id: m.id}); tr.remove(); } catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
+  });
+  tr.appendChild(td); return tr;
+}
+async function loadItems() {
+  try { const {items} = await call({action: "menuList"}); $("mi").replaceChildren(); items.forEach(m => $("mi").appendChild(itemRow(m))); }
+  catch (e) { $("msg").textContent = e.message; $("msg").style.color = ""; }
+}
+$("miLoad").onclick = loadItems;
+$("miAdd").onclick = () => $("mi").appendChild(itemRow({category: "food", name_zh: "", name_en: "", desc_zh: "", desc_en: "", price: 0, status: "on", sort: 99}));
+$("load").addEventListener("click", loadItems);

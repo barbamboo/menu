@@ -39,12 +39,12 @@ $('lang-toggle').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';localS
 function renderProducts(){
   const host=$('products');host.replaceChildren();
   for(const sec of allowedSections){
-    const heading=document.createElement('h2');heading.textContent=sec.title[lang==='zh'?0:1];host.append(heading);
+    if(sec.title){const heading=document.createElement('h2');heading.textContent=sec.title[lang==='zh'?0:1];host.append(heading)}
     const groups=sec.cols||[{title:sec.title,items:[]}];
     groups.forEach((group,gi)=>{
       if(sec.cols){const sub=document.createElement('h3');sub.className='product-group-title';sub.textContent=group.title[lang==='zh'?0:1];host.append(sub)}
       products.filter(p=>p.section===sec.id&&p.groupIndex===gi).forEach(p=>{
-        const row=document.createElement('article');row.className='product';const info=document.createElement('div');const h=document.createElement('h3');h.textContent=p.name[lang==='zh'?0:1];const d=document.createElement('p');d.textContent=(p.desc[lang==='zh'?0:1]||'').replace(/<br\s*\/?\s*>/gi,' / ');info.append(h,d);const side=document.createElement('div');side.className='qty';const price=document.createElement('span');price.className='price';price.textContent=money(p.price);const add=document.createElement('button');add.type='button';add.textContent=t('add');add.onclick=()=>{cart.set(p.id,(cart.get(p.id)||0)+1);renderCart()};side.append(price,add);row.append(info,side);host.append(row);
+        const row=document.createElement('article');row.className='product';const info=document.createElement('div');const h=document.createElement('h3');h.textContent=p.name[lang==='zh'?0:1];const d=document.createElement('p');d.textContent=(p.desc[lang==='zh'?0:1]||'').replace(/<br\s*\/?\s*>/gi,' / ');info.append(h,d);const side=document.createElement('div');side.className='qty';const price=document.createElement('span');price.className='price';price.textContent=money(p.price);const add=document.createElement('button');add.type='button';add.textContent=t('add');add.onclick=()=>{cart.set(p.id,(cart.get(p.id)||0)+1);renderCart()};if(p.soldout||p.soon){const tag=document.createElement('span');tag.className='muted';tag.textContent=p.soon?(lang==='zh'?'即將推出':'Coming soon'):(lang==='zh'?'售完':'Sold out');side.append(price,tag)}else side.append(price,add);row.append(info,side);host.append(row);
       });
     });
   }
@@ -54,3 +54,15 @@ function renderCart(){const host=$('cart-items');host.replaceChildren();let tota
  for(const [id,qty] of cart){const p=products.find(x=>x.id===id);const amount=lineTotal(p,qty);total+=amount;const row=document.createElement('div');row.className='cart-item';const name=document.createElement('span');name.textContent=`${p.name[lang==='zh'?0:1]} × ${qty}`;const controls=document.createElement('div');controls.className='qty';const minus=document.createElement('button');minus.type='button';minus.textContent='−';minus.onclick=()=>{qty<=1?cart.delete(id):cart.set(id,qty-1);renderCart()};const plus=document.createElement('button');plus.type='button';plus.textContent='＋';plus.onclick=()=>{cart.set(id,qty+1);renderCart()};const sub=document.createElement('span');sub.textContent=money(amount);controls.append(minus,plus,sub);row.append(name,controls);host.append(row)}$('total').textContent=money(total)}
 $('checkout').addEventListener('submit',async e=>{e.preventDefault();const form = e.currentTarget;if(!cart.size){$('status').textContent=t('choose');return}const f=new FormData(e.currentTarget);const payload={name:String(f.get('name')).trim(),phone:String(f.get('phone')).trim(),pickup_time:String(f.get('pickup_time')||''),fulfillment:f.get('fulfillment'),table_no:String(f.get('table_no')||'').trim(),note:String(f.get('note')||'').trim(),items:[...cart].map(([id,quantity])=>({id,quantity}))};if(payload.fulfillment==='dinein'&&!['B1','B2','B3','B4','B5','B6','B7','A1','A2','A3','A4'].includes(payload.table_no)){$('status').textContent=t('tableRequired');return}const btn=$('submit');btn.disabled=true;btn.textContent=t('sending');$('status').textContent='';try{const r=await fetch(ORDER_API+'/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok)throw new Error(j.error||t('error'));$('status').textContent=`${t('sent')} ${j.order_no}${t('wait')}`;cart.clear();renderCart();if(form && typeof form.reset==='function') form.reset()}catch(err){$('status').textContent=err.message+`（${t('contact')}）`}finally{btn.disabled=false;btn.textContent=t('submit')}});
 applyLanguage();
+// 輕食與甜點：優先用後台品項；讀不到就維持上面由菜單資料產生的預設清單
+async function loadDbFood(){
+  try{
+    const r=await fetch(ORDER_API+'/menu-items',{cache:'no-store'}),j=await r.json();
+    if(!r.ok||!Array.isArray(j.items)||!j.items.length)return;
+    for(let i=products.length-1;i>=0;i--)if(products[i].section==='food')products.splice(i,1);
+    for(const m of j.items){if(m.status==='hidden')continue;products.push({id:m.id,section:'food',groupIndex:m.category==='dessert'?1:0,name:[m.name_zh,m.name_en||m.name_zh],price:m.price,desc:[m.desc_zh||'',m.desc_en||m.desc_zh||''],soldout:m.status==='soldout',soon:m.status==='soon'})}
+    for(const id of [...cart.keys()])if(!products.some(p=>p.id===id))cart.delete(id);
+    renderProducts();renderCart();
+  }catch(e){}
+}
+loadDbFood();

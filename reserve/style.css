@@ -1,4 +1,4 @@
-:root{color-scheme:light;--bg:#ece3d3;--ink:#2b2420;--b:#8c5a3a;--l:#c9b9a2;--card:#f6f0e4}
+:root{color-scheme:light;--bg:#e6dacd;--ink:#2b2420;--b:#8c5a3a;--l:#cdbfae;--card:#efe6db}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif TC",Georgia,serif}
 main{max-width:460px;margin:0 auto;padding:30px 22px 50px}

@@ -1,7 +1,7 @@
 // 讀取 bamboo-menu.js 產生菜單與導覽列；白天／夜晚切換（日月東昇西落）、語言切換、訂位按鈕。
 const $ = id => document.getElementById(id);
 const t = a => `<span class="zh">${a[0]}</span><span class="en">${a[1]}</span>`;
-const item = i => `<article class="item"><h3>${t(i.name)}${i.soon ? `<span class="soon">${t(["即將推出", "Coming soon"])}</span>` : ""}</h3>` +
+const item = i => `<article class="item"><h3>${t(i.name)}${i.sold ? `<span class="soon">${t(["售完", "Sold out"])}</span>` : ""}${i.soon ? `<span class="soon">${t(["即將推出", "Coming soon"])}</span>` : ""}</h3>` +
   (i.price ? `<div class="p">${i.price}</div>` : "") + (i.desc ? `<div class="d">${t(i.desc)}</div>` : "") + (i.tag ? `<div class="t">${t(i.tag)}</div>` : "") + `</article>`;
 const head = s => `<h2>${t(s.title)}</h2>` + (s.sub ? `<p class="sub">${t(s.sub)}</p>` : `<div style="height:22px"></div>`);
 const grid = items => `<div class="items">${items.map(item).join("")}</div>`;
@@ -12,6 +12,21 @@ const secBody = s => (s.cols
   ? (s.title ? head(s) : "") + `<div class="cols">${s.cols.map(c => `<div>${head(c)}${c.items.map(item).join("")}</div>`).join("")}</div>`
   : head(s) + (s.spread ? spread(s) : grid(s.items))) + (s.note ? `<p class="snote">${t(s.note)}</p>` : "");
 $("menu").innerHTML = MENU.map(s => `<section class="sec rv" id="${s.id}" data-when="${s.when || "both"}">` + secBody(s) + `</section>`).join("");
+
+// ---- 輕食與甜點：優先用後台品項（Supabase），讀不到就維持 bamboo-menu.js 的預設 ----
+(async () => {
+  try {
+    if (!SITE.api) return;
+    const r = await fetch(SITE.api + "/menu-items"), j = await r.json();
+    if (!r.ok || !Array.isArray(j.items) || !j.items.length) return;
+    const sec = MENU.find(s => s.id === "food"), el = $("food"); if (!sec || !el) return;
+    const conv = m => ({ name: [m.name_zh, m.name_en || m.name_zh], price: m.status === "soon" ? "" : "$" + m.price, soon: m.status === "soon", sold: m.status === "soldout",
+      desc: m.desc_zh || m.desc_en ? [m.desc_zh || m.desc_en, m.desc_en || m.desc_zh] : undefined });
+    const grp = c => j.items.filter(m => m.category === c).map(conv);
+    sec.cols = [{ title: ["輕食", "Light Bites"], items: grp("food") }, { title: ["甜點", "Desserts"], items: grp("dessert") }];
+    el.innerHTML = secBody(sec);
+  } catch (e) {}
+})();
 
 // ---- 白天／夜晚 ----
 const body = document.body, sun = $("sunArm"), moon = $("moonArm");

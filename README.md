@@ -89,6 +89,13 @@ Settings → Pages 設定 main 分支、/(root)。
 - 訂單會寫入 `orders` 資料表並寄通知至 `OWNER_EMAIL`。目前尚未在店員後台加入訂單管理列表；正式營運前應先完成管理端接單、狀態更新及測試。
 - 菜單售價在前端顯示，後端另有白名單重新計價；修改可點餐品項或價格時，必須同步修改 `order/app.js`（資料來自菜單）及 `supabase/functions/api/index.ts` 的 catalog。
 
+## 輕食與甜點品項管理（新增）
+
+- 後台 `admin/` →「輕食與甜點品項」：新增、改名、改價、設定狀態（供應中／售完／即將推出／隱藏）、調整排序。改完按該列「儲存」，首頁菜單與白天線上點餐會一起更新（最多約 30 秒）。
+- 資料存在 Supabase 的 `menu_items` 表；後端下單時以這張表重新計價，客人無法自己改價格。
+- 上線前需在 SQL Editor 執行 `supabase/migrations/20261223_menu_items.sql`，並重新部署 `supabase/functions/api/index.ts`。表還沒建立前，網站與點餐會自動沿用 `bamboo-menu.js` 的預設品項。
+- 飲品（手沖、橄欖油咖啡、茶）目前仍在程式裡，改價要改 `bamboo-menu.js`、`order/app.js` 與 `index.ts`。
+
 ## 安全注意事項（重要）
 目前專案不是可宣稱高安全等級的正式商用系統。GitHub Pages 是公開靜態網站；Supabase Edge Function 使用 service role 存取資料庫，該金鑰不得出現在前端。現有管理端以單一 `ADMIN_SECRET` 作為共用密碼，沒有多因素驗證、個人帳號／角色、登入節流或完整稽核軌跡；CORS 目前採寬鬆設定，亦不等同於存取控制。正式營運前應改為 Supabase Auth + MFA、最小權限 RLS、伺服器端角色檢查、登入／訂單 API rate limit、敏感操作稽核、備份與金鑰輪替，並限制管理介面存取。切勿把 `service_role`、綠界金鑰或管理密碼提交到 GitHub。
 
